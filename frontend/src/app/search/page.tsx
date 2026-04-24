@@ -1,0 +1,110 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Search as SearchIcon } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import SongCard from '@/components/SongCard';
+import { Song } from '@/store/usePlayerStore';
+
+export default function Search() {
+  const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(query);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  const { data: results, isLoading } = useQuery<any>({
+    queryKey: ['search', debouncedQuery],
+    queryFn: () => api.searchAll(debouncedQuery),
+    enabled: debouncedQuery.length > 0,
+  });
+
+  const renderSection = (title: string, data: any[]) => {
+    if (!data || data.length === 0) return null;
+    return (
+      <div className="space-y-4">
+        <h2 className="text-2xl font-bold">{title}</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+          {data.map((item: any, index: number) => (
+            <SongCard 
+              key={item.id} 
+              song={{
+                ...item,
+                name: item.title,
+                primaryArtists: item.description || item.artist || item.singers,
+              }} 
+              songs={data.map(i => ({...i, name: i.title, primaryArtists: i.description || i.artist || i.singers}))} 
+              index={index} 
+            />
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex flex-col space-y-8">
+      <div className="sticky top-0 z-10 py-4 bg-zinc-900/90 backdrop-blur-md -mx-6 px-6">
+        <div className="relative max-w-md">
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={20} />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="What do you want to listen to?"
+            className="w-full bg-zinc-800 text-white rounded-full py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-white/20 transition"
+          />
+        </div>
+      </div>
+
+      {!debouncedQuery && (
+        <div className="flex flex-col space-y-4">
+          <h2 className="text-2xl font-bold">Browse all</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {['Pop', 'Rock', 'Hip-Hop', 'Indie', 'Jazz', 'Classical', 'Bollywood', 'Devotional'].map((genre) => (
+              <div 
+                key={genre} 
+                className="aspect-square rounded-lg p-4 font-bold text-xl cursor-pointer hover:scale-[1.02] transition active:scale-95 overflow-hidden relative"
+                style={{ backgroundColor: `hsl(${Math.random() * 360}, 60%, 40%)` }}
+              >
+                {genre}
+                <div className="absolute -bottom-2 -right-4 w-20 h-20 bg-white/20 rotate-12 rounded-lg" />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {debouncedQuery && (
+        <div className="space-y-12">
+          {isLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="bg-zinc-900/40 p-4 rounded-md animate-pulse">
+                  <div className="aspect-square bg-zinc-800 rounded-md mb-4" />
+                  <div className="h-4 bg-zinc-800 rounded w-3/4 mb-2" />
+                  <div className="h-3 bg-zinc-800 rounded w-1/2" />
+                </div>
+              ))}
+            </div>
+          ) : results ? (
+            <>
+              {renderSection('Songs', results.songs?.results || [])}
+              {renderSection('Albums', results.albums?.results || [])}
+              {renderSection('Playlists', results.playlists?.results || [])}
+              {renderSection('Artists', results.artists?.results || [])}
+            </>
+          ) : (
+            <p className="text-zinc-400">No results found for "{debouncedQuery}".</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

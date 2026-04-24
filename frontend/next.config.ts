@@ -1,0 +1,20 @@
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'c.saavncdn.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'c.sop.saavncdn.com',
+        pathname: '/**',
+      },
+    ],
+  },
+};
+
+export default nextConfig;
