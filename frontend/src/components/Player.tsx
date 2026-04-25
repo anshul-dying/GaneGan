@@ -4,13 +4,19 @@ import { useEffect, useRef, useState } from 'react';
 import { Play, Pause, SkipBack, SkipForward, Repeat, Shuffle, Volume2, Maximize2, ListMusic, Heart } from 'lucide-react';
 import Image from 'next/image';
 import { usePlayerStore } from '@/store/usePlayerStore';
+import { useLibraryStore } from '@/store/useLibraryStore';
 import { cn } from '@/lib/utils';
 
 const Player = () => {
   const { currentSong, isPlaying, togglePlay, volume, next, previous, setVolume, setIsPlaying } = usePlayerStore();
+  const { toggleLike, isLiked, fetchLikedSongs } = useLibraryStore();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
+
+  useEffect(() => {
+    fetchLikedSongs();
+  }, []);
 
   useEffect(() => {
     const playAudio = async () => {
@@ -33,7 +39,18 @@ const Player = () => {
     };
 
     playAudio();
-  }, [isPlaying, currentSong]);
+  }, [isPlaying]);
+
+  useEffect(() => {
+    if (audioRef.current && currentSong) {
+      audioRef.current.load();
+      if (isPlaying) {
+        audioRef.current.play().catch((err) => {
+          if (err.name !== 'AbortError') console.error("Play failed after load", err);
+        });
+      }
+    }
+  }, [currentSong]);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -74,41 +91,52 @@ const Player = () => {
   const getImageUrl = (song: any) => {
     if (!song.image) return '';
     const lastImg = song.image[song.image.length - 1];
-    return lastImg.link || lastImg.url || '';
+    const url = lastImg.link || lastImg.url || '';
+    if (url.includes('jiosaavn.com/_i/')) return '';
+    return url;
   };
 
   const getAudioUrl = (song: any) => {
     if (!song.downloadUrl) return '';
     const lastAudio = song.downloadUrl[song.downloadUrl.length - 1];
-    return lastAudio.link || lastAudio.url || '';
+    return lastAudio.url || lastAudio.link || '';
   };
 
   if (!currentSong) return null;
 
+  const imageUrl = getImageUrl(currentSong);
+  const audioUrl = getAudioUrl(currentSong);
+
   return (
     <div className="h-24 bg-black border-t border-zinc-900 px-4 flex items-center justify-between text-white select-none">
-      <audio
-        ref={audioRef}
-        src={getAudioUrl(currentSong)}
-        onTimeUpdate={onTimeUpdate}
-        onLoadedMetadata={onLoadedMetadata}
-        onEnded={onEnded}
-      />
+      {audioUrl && (
+        <audio
+          ref={audioRef}
+          src={audioUrl}
+          onTimeUpdate={onTimeUpdate}
+          onLoadedMetadata={onLoadedMetadata}
+          onEnded={onEnded}
+          onError={(e) => console.error("Audio error:", e)}
+        />
+      )}
 
       {/* Current Song Info */}
       <div className="flex items-center w-1/3 min-w-0">
         <div className="w-14 h-14 bg-zinc-800 rounded-md mr-4 overflow-hidden flex-shrink-0 relative">
-          {getImageUrl(currentSong) && (
-            <Image 
-              src={getImageUrl(currentSong)} 
-              alt={currentSong.name} 
+          {imageUrl ? (
+            <Image
+              src={imageUrl}
+              alt={currentSong.name}
               fill
               sizes="56px"
-              className="object-cover" 
+              className="object-cover"
             />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-zinc-800 text-zinc-500">
+              <ListMusic size={24} />
+            </div>
           )}
-        </div>
-        <div className="flex flex-col min-w-0 mr-4">
+        </div>        <div className="flex flex-col min-w-0 mr-4">
           <span className="text-sm font-semibold hover:underline cursor-pointer truncate" title={currentSong.name}>
             {currentSong.name}
           </span>
@@ -116,7 +144,14 @@ const Player = () => {
             {currentSong.primaryArtists}
           </span>
         </div>
-        <Heart size={18} className="text-zinc-400 hover:text-white cursor-pointer transition flex-shrink-0" />
+        <Heart 
+          size={18} 
+          className={cn(
+            "cursor-pointer transition flex-shrink-0",
+            isLiked(currentSong.id) ? "text-green-500 fill-green-500" : "text-zinc-400 hover:text-white"
+          )} 
+          onClick={() => toggleLike(currentSong.id)}
+        />
       </div>
 
       {/* Playback Controls */}

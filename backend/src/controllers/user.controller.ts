@@ -8,6 +8,14 @@ export const likeSong = async (req: AuthRequest, res: Response) => {
     const { saavnId } = req.body;
     const userId = req.userId!;
 
+    const existing = await prisma.likedSong.findUnique({
+      where: { userId_saavnId: { userId, saavnId } }
+    });
+
+    if (existing) {
+      return res.status(200).json(existing);
+    }
+
     const likedSong = await prisma.likedSong.create({
       data: { saavnId, userId },
     });
