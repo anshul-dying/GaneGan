@@ -20,7 +20,7 @@ export default function Login() {
     setError('');
 
     try {
-      const { data } = await axios.post('http://localhost:5000/api/auth/login', {
+      const { data } = await axios.post(`${process.env.NEXT_PUBLIC_BACKEND_API}/auth/login`, {
         email,
         password,
       });

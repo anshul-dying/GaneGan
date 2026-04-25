@@ -21,7 +21,7 @@ export default function Register() {
     setError('');
 
     try {
-      const { data } = await axios.post('http://localhost:5000/api/auth/register', {
+      const { data } = await axios.post(`${process.env.NEXT_PUBLIC_BACKEND_API}/auth/register`, {
         email,
         password,
         name,

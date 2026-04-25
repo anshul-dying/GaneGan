@@ -21,7 +21,12 @@ export default function Search() {
 
   const { data: results, isLoading } = useQuery<any>({
     queryKey: ['search', debouncedQuery],
-    queryFn: () => api.searchAll(debouncedQuery),
+    queryFn: async () => {
+      const all = await api.searchAll(debouncedQuery);
+      // For songs, fetch using searchSongs to get downloadUrl
+      const songs = await api.searchSongs(debouncedQuery);
+      return { ...all, songs: { results: songs } };
+    },
     enabled: debouncedQuery.length > 0,
   });
 
@@ -31,18 +36,25 @@ export default function Search() {
       <div className="space-y-4">
         <h2 className="text-2xl font-bold">{title}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-          {data.map((item: any, index: number) => (
-            <SongCard 
-              key={item.id} 
-              song={{
-                ...item,
-                name: item.title,
-                primaryArtists: item.description || item.artist || item.singers,
-              }} 
-              songs={data.map(i => ({...i, name: i.title, primaryArtists: i.description || i.artist || i.singers}))} 
-              index={index} 
-            />
-          ))}
+          {data.map((item: any, index: number) => {
+            const mappedSong = {
+              ...item,
+              name: item.title || item.name,
+              primaryArtists: item.primaryArtists || item.description || item.artist || item.singers,
+            };
+            return (
+              <SongCard 
+                key={item.id} 
+                song={mappedSong} 
+                songs={data.map(i => ({
+                  ...i, 
+                  name: i.title || i.name, 
+                  primaryArtists: i.primaryArtists || i.description || i.artist || i.singers
+                }))} 
+                index={index} 
+              />
+            );
+          })}
         </div>
       </div>
     );
@@ -67,13 +79,21 @@ export default function Search() {
         <div className="flex flex-col space-y-4">
           <h2 className="text-2xl font-bold">Browse all</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {['Pop', 'Rock', 'Hip-Hop', 'Indie', 'Jazz', 'Classical', 'Bollywood', 'Devotional'].map((genre) => (
+            {[
+              { name: 'Pop', color: 'bg-pink-600' },
+              { name: 'Rock', color: 'bg-red-600' },
+              { name: 'Hip-Hop', color: 'bg-orange-600' },
+              { name: 'Indie', color: 'bg-yellow-600' },
+              { name: 'Jazz', color: 'bg-green-600' },
+              { name: 'Classical', color: 'bg-blue-600' },
+              { name: 'Bollywood', color: 'bg-indigo-600' },
+              { name: 'Devotional', color: 'bg-purple-600' },
+            ].map((genre) => (
               <div 
-                key={genre} 
-                className="aspect-square rounded-lg p-4 font-bold text-xl cursor-pointer hover:scale-[1.02] transition active:scale-95 overflow-hidden relative"
-                style={{ backgroundColor: `hsl(${Math.random() * 360}, 60%, 40%)` }}
+                key={genre.name} 
+                className={`aspect-square rounded-lg p-4 font-bold text-xl cursor-pointer hover:scale-[1.02] transition active:scale-95 overflow-hidden relative ${genre.color}`}
               >
-                {genre}
+                {genre.name}
                 <div className="absolute -bottom-2 -right-4 w-20 h-20 bg-white/20 rotate-12 rounded-lg" />
               </div>
             ))}

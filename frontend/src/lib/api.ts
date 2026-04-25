@@ -1,10 +1,12 @@
 import axios from 'axios';
 
-const BASE_URL = 'https://saavn.sumit.co/api';
+const BASE_URL = process.env.NEXT_PUBLIC_SAAVN_API;
 
 export const api = {
   searchAll: async (query: string) => {
     const { data } = await axios.get(`${BASE_URL}/search?query=${query}`);
+    // The global search might not have downloadUrls. 
+    // If it's a song, we might need to use searchSongs instead for better data.
     return data.data;
   },
 
