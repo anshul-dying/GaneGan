@@ -54,7 +54,7 @@ Modern full-stack music player, Spotify inspired. Next.js frontend, Node.js/Expr
    ```env
    DATABASE_URL="postgresql://user:password@localhost:5432/music_player"
    JWT_SECRET="your_secret_key"
-   PORT=5000
+   PORT=5002
    ```
 4. Run Prisma migrations: `npx prisma migrate dev`.
 5. Start development server: `npm run dev`.

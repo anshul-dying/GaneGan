@@ -22,7 +22,7 @@ This repository has two separate Node/TypeScript apps (`frontend/` and `backend/
 - The frontend (`frontend/src`) is a Next.js 16 App Router app with a persistent shell in `src/app/layout.tsx` that always renders `Sidebar` + fixed `Player`, and wraps children in React Query via `src/components/Providers.tsx`.
 - Music discovery/search data is fetched **directly from the public JioSaavn API** in `frontend/src/lib/api.ts` using Axios, and consumed through TanStack React Query in pages like `src/app/page.tsx` and `src/app/search/page.tsx`.
 - Playback state is centralized in Zustand (`src/store/usePlayerStore.ts`) and consumed by `SongCard` + `Player` components; queue/index/current track behavior is driven from this store.
-- Auth state is also in Zustand with persistence (`src/store/useAuthStore.ts`), while login/register pages call backend auth endpoints directly (`http://localhost:5000/api/auth/...`).
+- Auth state is also in Zustand with persistence (`src/store/useAuthStore.ts`), while login/register pages call backend auth via `NEXT_PUBLIC_BACKEND_API` (e.g. `http://localhost:5002/api/auth/...` in local dev).
 - The backend (`backend/src`) is an Express API with route split:
   - `auth.routes.ts` (`/api/auth/*`) for register/login
   - `user.routes.ts` (`/api/user/*`) behind JWT middleware for likes/playlists

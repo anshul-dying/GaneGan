@@ -1,11 +1,20 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useLibraryStore } from '@/store/useLibraryStore';
 import { Library as LibraryIcon, Heart, PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Library() {
   const { user } = useAuthStore();
+  const { likedSongIds, fetchLikedSongs } = useLibraryStore();
+
+  useEffect(() => {
+    if (user) {
+      void fetchLikedSongs();
+    }
+  }, [user, fetchLikedSongs]);
 
   if (!user) {
     return (
@@ -33,7 +42,9 @@ export default function Library() {
             <Heart size={24} fill="white" className="text-white" />
           </div>
           <h2 className="text-2xl font-bold">Liked Songs</h2>
-          <p className="text-sm text-white/80">0 liked songs</p>
+          <p className="text-sm text-white/80">
+            {likedSongIds.length} liked song{likedSongIds.length === 1 ? '' : 's'}
+          </p>
         </Link>
 
         {/* Create Playlist placeholder */}

@@ -27,7 +27,11 @@
 - **Like/Unlike Logic:** Ability to "Heart" songs directly from the player.
 - **Backend Sync:** Liked songs are persisted in the PostgreSQL database.
 - **Real-time UI:** The heart icon dynamically updates (green/filled) based on the user's library.
-- **Efficiency:** Library state is managed via `useLibraryStore` and fetched on app mount to minimize redundant API calls.
+- **Liked songs page:** Route `/liked` lists liked tracks in order; each id is resolved via the public Saavn API (`getSongDetails`) so the grid can reuse `SongCard` and the player queue. Failed lookups are skipped with a small footer message.
+- **Likes = songs only:** The player heart and backend `LikedSong` rows are for **track** ids. Search **album / playlist / artist** hits use a separate card that loads real tracks from the API (e.g. album `songs` list) into the queue so the heart only applies to `type: song` playback. No liked-album or saved-playlist model in this MVP.
+- **Stale likes:** If Saavn no longer returns a stored id, `/liked` shows a dashed “Not in catalog” card for that id with **Remove** (same as unlike).
+- **Library overview:** The Library home card shows the live like count from `useLibraryStore`.
+- **Efficiency:** Library state is managed via `useLibraryStore` and refreshed when you open the Library or Liked page.
 
 ---
 
@@ -65,6 +69,6 @@
 
 1. **Shuffle & Repeat:** Implement randomization and looping logic in the player store.
 2. **Playlist Management:** Complete the UI for creating and managing custom playlists.
-3. **Library Page:** Create a dedicated view for users to see all their liked songs in one place.
+3. **Library polish:** (Liked list shipped at `/liked`.) Add richer library layout, playlist creation UI, and filters.
 4. **Volume Persistence:** Save user volume settings to `localStorage`.
 5. **UI Polish:** Add skeleton loaders for searching and trending sections.

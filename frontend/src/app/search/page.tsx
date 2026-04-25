@@ -5,7 +5,7 @@ import { Search as SearchIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import SongCard from '@/components/SongCard';
-import { Song } from '@/store/usePlayerStore';
+import SearchResultCard from '@/components/SearchResultCard';
 
 export default function Search() {
   const [query, setQuery] = useState('');
@@ -30,31 +30,62 @@ export default function Search() {
     enabled: debouncedQuery.length > 0,
   });
 
-  const renderSection = (title: string, data: any[]) => {
+  const renderSongSection = (title: string, data: any[]) => {
     if (!data || data.length === 0) return null;
+    const mappedSongs = data.map((item: any) => ({
+      ...item,
+      name: item.title || item.name,
+      primaryArtists: item.primaryArtists || item.description || item.artist || item.singers,
+    }));
     return (
       <div className="space-y-4">
         <h2 className="text-2xl font-bold">{title}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-          {data.map((item: any, index: number) => {
-            const mappedSong = {
-              ...item,
-              name: item.title || item.name,
-              primaryArtists: item.primaryArtists || item.description || item.artist || item.singers,
-            };
-            return (
-              <SongCard 
-                key={item.id} 
-                song={mappedSong} 
-                songs={data.map(i => ({
-                  ...i, 
-                  name: i.title || i.name, 
-                  primaryArtists: i.primaryArtists || i.description || i.artist || i.singers
-                }))} 
-                index={index} 
-              />
-            );
-          })}
+          {mappedSongs.map((song, index) => (
+            <SongCard key={String(song.id)} song={song} songs={mappedSongs} index={index} />
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const renderAlbumSection = (data: any[]) => {
+    if (!data || data.length === 0) return null;
+    return (
+      <div className="space-y-4">
+        <h2 className="text-2xl font-bold">Albums</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+          {data.map((item: any) => (
+            <SearchResultCard key={`album-${item.id}`} kind="album" item={item} />
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const renderPlaylistSection = (data: any[]) => {
+    if (!data || data.length === 0) return null;
+    return (
+      <div className="space-y-4">
+        <h2 className="text-2xl font-bold">Playlists</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+          {data.map((item: any) => (
+            <SearchResultCard key={`pl-${item.id}`} kind="playlist" item={item} />
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const renderArtistSection = (data: any[]) => {
+    if (!data || data.length === 0) return null;
+    return (
+      <div className="space-y-4">
+        <h2 className="text-2xl font-bold">Artists</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+          {data.map((item: any) => (
+            <SearchResultCard key={`ar-${item.id}`} kind="artist" item={item} />
+          ))}
         </div>
       </div>
     );
@@ -115,10 +146,10 @@ export default function Search() {
             </div>
           ) : results ? (
             <>
-              {renderSection('Songs', results.songs?.results || [])}
-              {renderSection('Albums', results.albums?.results || [])}
-              {renderSection('Playlists', results.playlists?.results || [])}
-              {renderSection('Artists', results.artists?.results || [])}
+              {renderSongSection('Songs', results.songs?.results || [])}
+              {renderAlbumSection(results.albums?.results || [])}
+              {renderPlaylistSection(results.playlists?.results || [])}
+              {renderArtistSection(results.artists?.results || [])}
             </>
           ) : (
             <p className="text-zinc-400">No results found for "{debouncedQuery}".</p>

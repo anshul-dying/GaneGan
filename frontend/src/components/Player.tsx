@@ -5,6 +5,7 @@ import { Play, Pause, SkipBack, SkipForward, Repeat, Shuffle, Volume2, Maximize2
 import Image from 'next/image';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
+import { isLikeableSaavnSong } from '@/lib/songGuards';
 import { cn } from '@/lib/utils';
 
 const Player = () => {
@@ -104,6 +105,7 @@ const Player = () => {
 
   if (!currentSong) return null;
 
+  const canLike = isLikeableSaavnSong(currentSong);
   const imageUrl = getImageUrl(currentSong);
   const audioUrl = getAudioUrl(currentSong);
 
@@ -144,14 +146,19 @@ const Player = () => {
             {currentSong.primaryArtists}
           </span>
         </div>
-        <Heart 
-          size={18} 
-          className={cn(
-            "cursor-pointer transition flex-shrink-0",
-            isLiked(currentSong.id) ? "text-green-500 fill-green-500" : "text-zinc-400 hover:text-white"
-          )} 
-          onClick={() => toggleLike(currentSong.id)}
-        />
+        {canLike ? (
+          <Heart
+            size={18}
+            className={cn(
+              "cursor-pointer transition flex-shrink-0",
+              isLiked(currentSong.id) ? "text-green-500 fill-green-500" : "text-zinc-400 hover:text-white"
+            )}
+            onClick={() => toggleLike(currentSong.id)}
+            aria-label="Save to liked songs"
+          />
+        ) : (
+          <span className="w-[18px] flex-shrink-0" title="Likes are for songs only" aria-hidden />
+        )}
       </div>
 
       {/* Playback Controls */}
