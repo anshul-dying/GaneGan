@@ -9,15 +9,15 @@ import { isLikeableSaavnSong } from '@/lib/songGuards';
 import { cn } from '@/lib/utils';
 
 const Player = () => {
-  const { currentSong, isPlaying, togglePlay, volume, next, previous, setVolume, setIsPlaying } = usePlayerStore();
+  const { currentSong, isPlaying, togglePlay, volume, next, previous, setVolume } = usePlayerStore();
   const { toggleLike, isLiked, fetchLikedSongs } = useLibraryStore();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
 
   useEffect(() => {
-    fetchLikedSongs();
-  }, []);
+    void fetchLikedSongs();
+  }, [fetchLikedSongs]);
 
   useEffect(() => {
     const playAudio = async () => {
@@ -51,7 +51,7 @@ const Player = () => {
         });
       }
     }
-  }, [currentSong]);
+  }, [currentSong, isPlaying]);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -108,6 +108,7 @@ const Player = () => {
   const canLike = isLikeableSaavnSong(currentSong);
   const imageUrl = getImageUrl(currentSong);
   const audioUrl = getAudioUrl(currentSong);
+  const progressPercent = duration > 0 ? (progress / duration) * 100 : 0;
 
   return (
     <div className="h-24 bg-black border-t border-zinc-900 px-4 flex items-center justify-between text-white select-none">
@@ -118,7 +119,10 @@ const Player = () => {
           onTimeUpdate={onTimeUpdate}
           onLoadedMetadata={onLoadedMetadata}
           onEnded={onEnded}
-          onError={(e) => console.error("Audio error:", e)}
+          onError={(e) => {
+            console.error("Audio error:", e);
+            next();
+          }}
         />
       )}
 
@@ -191,7 +195,7 @@ const Player = () => {
               onChange={handleProgressChange}
               className="absolute w-full h-1 bg-zinc-600 rounded-full appearance-none cursor-pointer accent-white hover:accent-green-500 z-10 opacity-0 group-hover:opacity-100"
             />
-            <div className="absolute left-0 top-0 h-full bg-white group-hover:bg-green-500 rounded-full pointer-events-none" style={{ width: `${(progress / duration) * 100}%` }} />
+            <div className="absolute left-0 top-0 h-full bg-white group-hover:bg-green-500 rounded-full pointer-events-none" style={{ width: `${progressPercent}%` }} />
             <div className="w-full h-full bg-zinc-600 rounded-full" />
           </div>
           <span className="text-[10px] text-zinc-400 min-w-[35px]">{formatTime(duration)}</span>

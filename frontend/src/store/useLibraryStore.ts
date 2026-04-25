@@ -13,7 +13,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   likedSongIds: [],
 
   fetchLikedSongs: async () => {
-    const { token } = useAuthStore.getState();
+    const auth = useAuthStore.getState();
+    const { token } = auth;
     if (!token) return;
 
     try {
@@ -22,13 +23,19 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       });
       set({ likedSongIds: data.map((s: { saavnId: string }) => String(s.saavnId)) });
     } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        auth.logout();
+        set({ likedSongIds: [] });
+        return;
+      }
       console.error('Error fetching liked songs:', error);
     }
   },
 
   toggleLike: async (saavnId) => {
     const id = String(saavnId);
-    const { token } = useAuthStore.getState();
+    const auth = useAuthStore.getState();
+    const { token } = auth;
     if (!token) return;
 
     const { likedSongIds } = get();
@@ -47,6 +54,11 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         set({ likedSongIds: [...likedSongIds, id] });
       }
     } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        auth.logout();
+        set({ likedSongIds: [] });
+        return;
+      }
       console.error('Error toggling like:', error);
     }
   },
