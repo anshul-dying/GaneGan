@@ -21,7 +21,7 @@
 - **Frontend Integration:**
   - Dedicated Login and Register pages.
   - Global `useAuthStore` (Zustand) with persistence to keep users logged in.
-  - Environment-based API routing for easy deployment/configuration.
+  - `NEXT_PUBLIC_BACKEND_API` in `frontend/.env.local` points the client at the Express API (e.g. `http://localhost:5002/api` in local dev).
 
 ### 3. Personal Library (Liked Songs)
 - **Like/Unlike Logic:** Ability to "Heart" songs directly from the player.
@@ -33,10 +33,17 @@
 
 ## 🛠 Technical Infrastructure
 
+### Local development
+- **Backend:** `cd backend && npm install && npx prisma migrate dev && npm run dev` — serves HTTP on **port 5002** by default (`PORT` in `backend/.env`).
+- **Frontend:** `cd frontend && npm install && npm run dev` — **http://localhost:3000** (loads `frontend/.env.local`).
+- **CORS / ports:** The API must match what the browser calls. Set `NEXT_PUBLIC_BACKEND_API=http://localhost:5002/api` in `frontend/.env.local` to match `PORT` in `backend/.env`, then restart both dev servers after any change.
+- **macOS gotcha:** Port **5000** is often taken by system services (e.g. AirPlay Receiver). Port **5001** on `127.0.0.1` may be used by **Docker** (e.g. registry) while the Node server listens on IPv6 only — the browser can hit the wrong process and show a bogus “CORS” error. The project standard is **5002** for the API to avoid that collision.
+
 ### Environment Configuration
-- Moved all sensitive and variable URLs to `.env.local`.
-- `NEXT_PUBLIC_SAAVN_API`: External music API wrapper.
-- `NEXT_PUBLIC_BACKEND_API`: Local Express server for user data.
+- **Frontend** (`frontend/.env.local`): public vars only, e.g. `NEXT_PUBLIC_SAAVN_API`, `NEXT_PUBLIC_BACKEND_API`.
+- **Backend** (`backend/.env`): `PORT`, `DATABASE_URL`, `DIRECT_URL` (Prisma), `JWT_SECRET` — never commit real secrets; copy pattern from team/docs when onboarding.
+- `NEXT_PUBLIC_SAAVN_API`: External JioSaavn-style API base URL.
+- `NEXT_PUBLIC_BACKEND_API`: Base URL for auth and user API calls (trailing path is `.../api`; client code appends `/auth/...` or `/user/...`).
 
 ### Database Schema (Prisma)
 - `User`: Profile and credentials.
