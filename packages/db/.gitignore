@@ -1,0 +1,6 @@
+# Build output
+dist/
+/node_modules
+
+# Prisma generated client (if not in node_modules)
+# prisma/generated-client

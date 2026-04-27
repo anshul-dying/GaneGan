@@ -1,0 +1,11 @@
+# Next.js build output
+.next/
+out/
+/node_modules
+
+# Environment files
+.env
+.env*.local
+
+# Types
+next-env.d.ts
