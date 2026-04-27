@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom';
+import React from 'react';
 import { vi } from 'vitest';
 
 // Mock matchMedia
@@ -19,9 +20,38 @@ Object.defineProperty(window, 'matchMedia', {
 // Mock next/image
 vi.mock('next/image', () => ({
   __esModule: true,
-  default: (props: any) => {
+  default: ({ fill: _fill, sizes: _sizes, ...props }: any) => {
     // eslint-disable-next-line @next/next/no-img-element
     return <img {...props} />;
   },
 }));
 
+// Lucide icons use React context internally; map every icon to a plain SVG in tests.
+vi.mock('lucide-react', () => {
+  const Icon = (props: React.SVGProps<SVGSVGElement>) =>
+    React.createElement('svg', props);
+
+  return {
+    __esModule: true,
+    Play: Icon,
+    Disc3: Icon,
+    ListMusic: Icon,
+    Mic2: Icon,
+    Home: Icon,
+    Search: Icon,
+    Library: Icon,
+    PlusSquare: Icon,
+    Heart: Icon,
+    LogOut: Icon,
+    User: Icon,
+    Pause: Icon,
+    SkipBack: Icon,
+    SkipForward: Icon,
+    Repeat: Icon,
+    Shuffle: Icon,
+    Volume2: Icon,
+    Maximize2: Icon,
+    Trash2: Icon,
+    PlusCircle: Icon,
+  };
+});
