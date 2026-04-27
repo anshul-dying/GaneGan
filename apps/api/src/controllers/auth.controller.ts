@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../lib/prisma';
 import { RegisterInput, LoginInput } from '@repo/contracts';
+import { AuthRequest } from '../middlewares/auth.middleware';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 
@@ -49,5 +50,27 @@ export const login = async (req: Request, res: Response) => {
     res.status(200).json({ user: { id: user.id, email: user.email, name: user.name }, token });
   } catch (error) {
     res.status(500).json({ message: 'Error logging in', error });
+  }
+};
+
+export const getCurrentUser = async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.userId!;
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+      },
+    });
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    res.status(200).json({ user });
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching current user', error });
   }
 };

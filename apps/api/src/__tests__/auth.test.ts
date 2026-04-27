@@ -4,6 +4,7 @@ import express from 'express';
 import authRoutes from '../routes/auth.routes';
 import { prisma } from '../lib/prisma';
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 
 // Mock Prisma
 vi.mock('../lib/prisma', () => ({
@@ -89,6 +90,25 @@ describe('Auth Controller', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.message).toBe('Invalid credentials');
+    });
+  });
+
+  describe('GET /api/auth/me', () => {
+    it('should return current user from database', async () => {
+      (prisma.user.findUnique as any).mockResolvedValue({
+        id: '123',
+        email: 'test@example.com',
+        name: 'Database Name',
+      });
+
+      const token = jwt.sign({ userId: '123' }, 'your-secret-key');
+
+      const response = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${token}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.user.name).toBe('Database Name');
     });
   });
 });

@@ -29,7 +29,7 @@ export default function RootLayout({
                 {children}
               </main>
             </div>
-            <div className="fixed bottom-0 left-0 right-0 z-50">
+            <div className="fixed bottom-0 left-64 right-0 z-50">
               <Player />
             </div>
           </div>

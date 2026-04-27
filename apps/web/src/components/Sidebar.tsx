@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { Home, Search, Library, PlusSquare, Heart, LogOut, User as UserIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/useAuthStore';
 
 const Sidebar = () => {
