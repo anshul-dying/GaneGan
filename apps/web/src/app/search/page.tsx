@@ -1,23 +1,53 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Search as SearchIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import SongCard from '@/components/SongCard';
 import SearchResultCard from '@/components/SearchResultCard';
 
-export default function Search() {
+function SearchContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const urlQuery = searchParams.get('q') ?? '';
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
 
   useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      setQuery(urlQuery);
+      setDebouncedQuery(urlQuery.trim());
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [urlQuery]);
+
+  useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedQuery(query);
+      const nextDebouncedQuery = query.trim();
+      setDebouncedQuery(nextDebouncedQuery);
+
+      const nextParams = new URLSearchParams(searchParams.toString());
+      if (nextDebouncedQuery.length > 0) {
+        nextParams.set('q', nextDebouncedQuery);
+      } else {
+        nextParams.delete('q');
+      }
+
+      const nextQueryString = nextParams.toString();
+      const currentQueryString = searchParams.toString();
+
+      if (nextQueryString !== currentQueryString) {
+        const nextUrl = nextQueryString.length > 0 ? `${pathname}?${nextQueryString}` : pathname;
+        router.replace(nextUrl);
+      }
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [pathname, query, router, searchParams]);
 
   const { data: results, isLoading } = useQuery<any>({
     queryKey: ['search', debouncedQuery],
@@ -157,5 +187,13 @@ export default function Search() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function Search() {
+  return (
+    <Suspense fallback={<div className="text-zinc-400">Loading search...</div>}>
+      <SearchContent />
+    </Suspense>
   );
 }

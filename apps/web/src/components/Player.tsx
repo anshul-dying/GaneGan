@@ -9,11 +9,13 @@ import { isLikeableSaavnSong } from '@/lib/songGuards';
 import { cn } from '@/lib/utils';
 
 const Player = () => {
-  const { currentSong, isPlaying, togglePlay, volume, next, previous, setVolume } = usePlayerStore();
+  const { currentSong, isPlaying, togglePlay, volume, next, previous, setVolume, setIsPlaying } = usePlayerStore();
   const { toggleLike, isLiked, fetchLikedSongs } = useLibraryStore();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
+
+  const isAutoplayBlocked = (err: unknown) => err instanceof Error && err.name === 'NotAllowedError';
 
   useEffect(() => {
     void fetchLikedSongs();
@@ -33,6 +35,10 @@ const Player = () => {
           audioRef.current.pause();
         }
       } catch (err) {
+        if (isAutoplayBlocked(err)) {
+          setIsPlaying(false);
+          return;
+        }
         if (err instanceof Error && err.name !== 'AbortError') {
           console.error("Playback failed", err);
         }
@@ -40,18 +46,22 @@ const Player = () => {
     };
 
     playAudio();
-  }, [isPlaying]);
+  }, [isPlaying, setIsPlaying]);
 
   useEffect(() => {
     if (audioRef.current && currentSong) {
       audioRef.current.load();
       if (isPlaying) {
         audioRef.current.play().catch((err) => {
-          if (err.name !== 'AbortError') console.error("Play failed after load", err);
+          if (isAutoplayBlocked(err)) {
+            setIsPlaying(false);
+            return;
+          }
+          if (err instanceof Error && err.name !== 'AbortError') console.error("Play failed after load", err);
         });
       }
     }
-  }, [currentSong, isPlaying]);
+  }, [currentSong, isPlaying, setIsPlaying]);
 
   useEffect(() => {
     if (audioRef.current) {

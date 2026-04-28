@@ -1,14 +1,57 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Suspense, useEffect, useMemo } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
 import { Library as LibraryIcon, Heart, PlusCircle } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { buildUrlWithUpdatedParams, parseEnumParam, parsePositiveInt } from '@/lib/urlState';
+import { getAuthHref, getCurrentRelativeUrl } from '@/lib/authRedirect';
 
-export default function Library() {
+type LibrarySortField = 'title' | 'count';
+type LibraryOrder = 'asc' | 'desc';
+type LibraryFilterType = 'all' | 'liked' | 'playlist';
+
+const SORT_FIELDS: readonly LibrarySortField[] = ['title', 'count'];
+const SORT_ORDERS: readonly LibraryOrder[] = ['asc', 'desc'];
+const FILTER_TYPES: readonly LibraryFilterType[] = ['all', 'liked', 'playlist'];
+const PAGE_SIZE = 6;
+
+type LibraryItem = {
+  id: string;
+  title: string;
+  type: Exclude<LibraryFilterType, 'all'>;
+  count: number;
+};
+
+function GuestPrompt({ loginHref }: { loginHref: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center h-[60vh] space-y-6">
+      <LibraryIcon size={64} className="text-zinc-600" />
+      <h1 className="text-3xl font-bold">Enjoy your Library</h1>
+      <p className="text-zinc-400">Log in to see your liked songs and playlists.</p>
+      <Link
+        href={loginHref}
+        className="bg-white text-black font-bold px-8 py-3 rounded-full hover:scale-105 transition"
+      >
+        Log in
+      </Link>
+    </div>
+  );
+}
+
+function LibraryContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { user } = useAuthStore();
   const { likedSongIds, fetchLikedSongs } = useLibraryStore();
+  const page = parsePositiveInt(searchParams.get('page'));
+  const sort = parseEnumParam(searchParams.get('sort'), SORT_FIELDS, 'title');
+  const order = parseEnumParam(searchParams.get('order'), SORT_ORDERS, 'asc');
+  const type = parseEnumParam(searchParams.get('type'), FILTER_TYPES, 'all');
+  const loginHref = getAuthHref('/login', getCurrentRelativeUrl(pathname, searchParams));
 
   useEffect(() => {
     if (user) {
@@ -16,45 +59,160 @@ export default function Library() {
     }
   }, [user, fetchLikedSongs]);
 
+  const updateUrl = (updates: Record<string, string | null>) => {
+    const nextUrl = buildUrlWithUpdatedParams(pathname, searchParams, updates);
+    router.push(nextUrl);
+  };
+
+  const sortedItems = useMemo(() => {
+    const items: LibraryItem[] = [
+      {
+        id: 'liked',
+        title: 'Liked Songs',
+        type: 'liked',
+        count: likedSongIds.length,
+      },
+      {
+        id: 'create-playlist',
+        title: 'Create Playlist',
+        type: 'playlist',
+        count: 0,
+      },
+    ];
+
+    const filtered = items.filter((item) => type === 'all' || item.type === type);
+    const direction = order === 'asc' ? 1 : -1;
+    filtered.sort((a, b) => {
+      if (sort === 'count') return (a.count - b.count) * direction;
+      return a.title.localeCompare(b.title) * direction;
+    });
+    return filtered;
+  }, [likedSongIds.length, order, sort, type]);
+
+  const totalPages = Math.max(1, Math.ceil(sortedItems.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * PAGE_SIZE;
+  const pageItems = sortedItems.slice(pageStart, pageStart + PAGE_SIZE);
+
+  useEffect(() => {
+    if (currentPage !== page) {
+      const nextUrl = buildUrlWithUpdatedParams(pathname, searchParams, {
+        page: currentPage > 1 ? String(currentPage) : null,
+      });
+      router.replace(nextUrl);
+    }
+  }, [currentPage, page, pathname, router, searchParams]);
+
   if (!user) {
-    return (
-      <div className="flex flex-col items-center justify-center h-[60vh] space-y-6">
-        <LibraryIcon size={64} className="text-zinc-600" />
-        <h1 className="text-3xl font-bold">Enjoy your Library</h1>
-        <p className="text-zinc-400">Log in to see your liked songs and playlists.</p>
-        <Link 
-          href="/login"
-          className="bg-white text-black font-bold px-8 py-3 rounded-full hover:scale-105 transition"
-        >
-          Log in
-        </Link>
-      </div>
-    );
+    return <GuestPrompt loginHref={loginHref} />;
   }
 
   return (
     <div className="space-y-8">
       <h1 className="text-3xl font-bold">Your Library</h1>
-      
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-        <Link href="/liked" className="bg-gradient-to-br from-indigo-700 to-indigo-400 aspect-square rounded-md p-6 flex flex-col justify-end group cursor-pointer shadow-lg hover:shadow-black/50 transition relative overflow-hidden">
-          <div className="absolute top-4 right-4 bg-white/20 p-3 rounded-full opacity-0 group-hover:opacity-100 transition duration-300">
-            <Heart size={24} fill="white" className="text-white" />
-          </div>
-          <h2 className="text-2xl font-bold">Liked Songs</h2>
-          <p className="text-sm text-white/80">
-            {likedSongIds.length} liked song{likedSongIds.length === 1 ? '' : 's'}
-          </p>
-        </Link>
-
-        {/* Create Playlist placeholder */}
-        <div className="bg-zinc-900 aspect-square rounded-md p-6 flex flex-col items-center justify-center space-y-4 border border-zinc-800 border-dashed hover:border-zinc-600 transition cursor-pointer group">
-          <div className="bg-zinc-800 p-4 rounded-full group-hover:bg-zinc-700 transition">
-            <PlusCircle size={32} className="text-zinc-400 group-hover:text-white" />
-          </div>
-          <span className="font-semibold text-zinc-400 group-hover:text-white">Create Playlist</span>
-        </div>
+      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-800 bg-zinc-900/40 p-3">
+        <label className="flex flex-col gap-1 text-xs text-zinc-400">
+          Type
+          <select
+            value={type}
+            onChange={(e) => updateUrl({ type: e.target.value, page: null })}
+            className="bg-zinc-800 text-white rounded-md px-2 py-2 text-sm"
+          >
+            <option value="all">All</option>
+            <option value="liked">Liked</option>
+            <option value="playlist">Playlist</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-zinc-400">
+          Sort
+          <select
+            value={sort}
+            onChange={(e) => updateUrl({ sort: e.target.value, page: null })}
+            className="bg-zinc-800 text-white rounded-md px-2 py-2 text-sm"
+          >
+            <option value="title">Title</option>
+            <option value="count">Count</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-zinc-400">
+          Order
+          <select
+            value={order}
+            onChange={(e) => updateUrl({ order: e.target.value, page: null })}
+            className="bg-zinc-800 text-white rounded-md px-2 py-2 text-sm"
+          >
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+          </select>
+        </label>
       </div>
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+        {pageItems.map((item) =>
+          item.id === 'liked' ? (
+            <Link
+              key={item.id}
+              href="/liked"
+              className="bg-gradient-to-br from-indigo-700 to-indigo-400 aspect-square rounded-md p-6 flex flex-col justify-end group cursor-pointer shadow-lg hover:shadow-black/50 transition relative overflow-hidden"
+            >
+              <div className="absolute top-4 right-4 bg-white/20 p-3 rounded-full opacity-0 group-hover:opacity-100 transition duration-300">
+                <Heart size={24} fill="white" className="text-white" />
+              </div>
+              <h2 className="text-2xl font-bold">Liked Songs</h2>
+              <p className="text-sm text-white/80">
+                {item.count} liked song{item.count === 1 ? '' : 's'}
+              </p>
+            </Link>
+          ) : (
+            <div
+              key={item.id}
+              className="bg-zinc-900 aspect-square rounded-md p-6 flex flex-col items-center justify-center space-y-4 border border-zinc-800 border-dashed hover:border-zinc-600 transition cursor-pointer group"
+            >
+              <div className="bg-zinc-800 p-4 rounded-full group-hover:bg-zinc-700 transition">
+                <PlusCircle size={32} className="text-zinc-400 group-hover:text-white" />
+              </div>
+              <span className="font-semibold text-zinc-400 group-hover:text-white">Create Playlist</span>
+            </div>
+          )
+        )}
+      </div>
+      {sortedItems.length === 0 && (
+        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-8 text-center text-zinc-400">
+          No library items match this filter.
+        </div>
+      )}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between text-sm">
+          <p className="text-zinc-400">
+            Page {currentPage} of {totalPages}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => updateUrl({ page: currentPage > 2 ? String(currentPage - 1) : null })}
+              disabled={currentPage === 1}
+              className="rounded-md bg-zinc-800 px-3 py-2 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-zinc-700 transition"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              onClick={() => updateUrl({ page: String(currentPage + 1) })}
+              disabled={currentPage === totalPages}
+              className="rounded-md bg-zinc-800 px-3 py-2 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-zinc-700 transition"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+export default function Library() {
+  return (
+    <Suspense fallback={<div className="text-zinc-400">Loading library...</div>}>
+      <LibraryContent />
+    </Suspense>
   );
 }
