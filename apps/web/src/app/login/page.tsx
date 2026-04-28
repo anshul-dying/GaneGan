@@ -1,13 +1,16 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { useAuthStore } from '@/store/useAuthStore';
 import Link from 'next/link';
 import { Button } from '@repo/ui';
+import { getAuthHref, sanitizeCallbackUrl } from '@/lib/authRedirect';
 
-export default function Login() {
+function LoginContent() {
+  const searchParams = useSearchParams();
+  const callbackUrl = sanitizeCallbackUrl(searchParams.get('callbackUrl'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -26,7 +29,7 @@ export default function Login() {
         password,
       });
       setUser(data.user, data.token);
-      router.push('/');
+      router.push(callbackUrl);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Something went wrong');
     } finally {
@@ -73,11 +76,19 @@ export default function Login() {
 
         <p className="mt-6 text-center text-zinc-400 text-sm">
           Don't have an account?{' '}
-          <Link href="/register" className="text-white hover:underline">
+          <Link href={getAuthHref('/register', callbackUrl)} className="text-white hover:underline">
             Sign up for free
           </Link>
         </p>
       </div>
     </div>
+  );
+}
+
+export default function Login() {
+  return (
+    <Suspense fallback={<div className="text-zinc-400">Loading login...</div>}>
+      <LoginContent />
+    </Suspense>
   );
 }

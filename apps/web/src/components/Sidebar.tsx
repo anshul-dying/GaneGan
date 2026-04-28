@@ -2,10 +2,14 @@
 
 import Link from 'next/link';
 import { Home, Search, Library, PlusSquare, Heart, LogOut, User as UserIcon } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
+import { getAuthHref } from '@/lib/authRedirect';
 
 const Sidebar = () => {
+  const pathname = usePathname();
   const { user, logout } = useAuthStore();
+  const loginHref = getAuthHref('/login', pathname);
 
   return (
     <div className="flex flex-col h-full bg-black text-gray-400 w-64 p-6 space-y-6">
@@ -76,7 +80,7 @@ const Sidebar = () => {
           </div>
         ) : (
           <Link 
-            href="/login"
+            href={loginHref}
             className="flex items-center space-x-3 hover:text-white transition-colors text-sm"
           >
             <UserIcon size={20} />
