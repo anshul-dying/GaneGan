@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Heart, Trash2 } from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
 import { api } from '@/lib/api';
+import { buildUrlWithUpdatedParams, parseEnumParam, parsePositiveInt } from '@/lib/urlState';
+import { getAuthHref, getCurrentRelativeUrl } from '@/lib/authRedirect';
 import SongCard from '@/components/SongCard';
 import { Song } from '@/store/usePlayerStore';
 
@@ -31,6 +34,14 @@ function normalizeSong(raw: unknown): Song | null {
 }
 
 type LikeEntry = { saavnId: string; song: Song | null };
+type LikedSortField = 'added' | 'title' | 'artist';
+type LikedOrder = 'asc' | 'desc';
+type LikedFilterType = 'all' | 'available' | 'missing';
+
+const SORT_FIELDS: readonly LikedSortField[] = ['added', 'title', 'artist'];
+const SORT_ORDERS: readonly LikedOrder[] = ['asc', 'desc'];
+const FILTER_TYPES: readonly LikedFilterType[] = ['all', 'available', 'missing'];
+const PAGE_SIZE = 15;
 
 function UnavailableLikedCard({ saavnId, onRemove }: { saavnId: string; onRemove: () => void }) {
   return (
@@ -54,14 +65,14 @@ function UnavailableLikedCard({ saavnId, onRemove }: { saavnId: string; onRemove
   );
 }
 
-function GuestPrompt() {
+function GuestPrompt({ loginHref }: { loginHref: string }) {
   return (
     <div className="flex flex-col items-center justify-center h-[60vh] space-y-6">
       <Heart size={64} className="text-zinc-600" />
       <h1 className="text-3xl font-bold">Liked songs</h1>
       <p className="text-zinc-400">Log in to see songs you have liked.</p>
       <Link
-        href="/login"
+        href={loginHref}
         className="bg-white text-black font-bold px-8 py-3 rounded-full hover:scale-105 transition"
       >
         Log in
@@ -71,10 +82,17 @@ function GuestPrompt() {
 }
 
 function LikedSongsContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { likedSongIds, fetchLikedSongs, toggleLike } = useLibraryStore();
   const [entries, setEntries] = useState<LikeEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const likedIdsKey = likedSongIds.join(',');
+  const page = parsePositiveInt(searchParams.get('page'));
+  const sort = parseEnumParam(searchParams.get('sort'), SORT_FIELDS, 'added');
+  const order = parseEnumParam(searchParams.get('order'), SORT_ORDERS, 'desc');
+  const type = parseEnumParam(searchParams.get('type'), FILTER_TYPES, 'all');
 
   useEffect(() => {
     let cancelled = false;
@@ -113,8 +131,60 @@ function LikedSongsContent() {
     };
   }, [fetchLikedSongs, likedIdsKey]);
 
-  const loadedSongs = entries.filter((e): e is { saavnId: string; song: Song } => e.song !== null).map((e) => e.song);
+  const updateUrl = (updates: Record<string, string | null>) => {
+    const nextUrl = buildUrlWithUpdatedParams(pathname, searchParams, updates);
+    router.push(nextUrl);
+  };
+
+  const sortedEntries = useMemo(() => {
+    const withIndex = entries
+      .map((entry, originalIndex) => ({ entry, originalIndex }))
+      .filter(({ entry }) => {
+        if (type === 'available') return entry.song !== null;
+        if (type === 'missing') return entry.song === null;
+        return true;
+      });
+
+    const direction = order === 'asc' ? 1 : -1;
+    withIndex.sort((a, b) => {
+      if (sort === 'added') {
+        return (a.originalIndex - b.originalIndex) * direction;
+      }
+
+      const aSong = a.entry.song;
+      const bSong = b.entry.song;
+      if (sort === 'artist') {
+        const aArtist = (aSong?.primaryArtists ?? '').toLowerCase();
+        const bArtist = (bSong?.primaryArtists ?? '').toLowerCase();
+        return aArtist.localeCompare(bArtist) * direction;
+      }
+
+      const aTitle = (aSong?.name ?? a.entry.saavnId).toLowerCase();
+      const bTitle = (bSong?.name ?? b.entry.saavnId).toLowerCase();
+      return aTitle.localeCompare(bTitle) * direction;
+    });
+
+    return withIndex.map(({ entry }) => entry);
+  }, [entries, order, sort, type]);
+
+  const queueSongs = useMemo(
+    () => sortedEntries.filter((e): e is { saavnId: string; song: Song } => e.song !== null).map((e) => e.song),
+    [sortedEntries]
+  );
+  const totalPages = Math.max(1, Math.ceil(sortedEntries.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * PAGE_SIZE;
+  const pageEntries = sortedEntries.slice(pageStart, pageStart + PAGE_SIZE);
   const missingCount = entries.filter((e) => e.song === null).length;
+
+  useEffect(() => {
+    if (currentPage !== page) {
+      const nextUrl = buildUrlWithUpdatedParams(pathname, searchParams, {
+        page: currentPage > 1 ? String(currentPage) : null,
+      });
+      router.replace(nextUrl);
+    }
+  }, [currentPage, page, pathname, router, searchParams]);
 
   if (loading) {
     return (
@@ -152,19 +222,61 @@ function LikedSongsContent() {
       <div>
         <h1 className="text-3xl font-bold">Liked songs</h1>
         <p className="text-zinc-400 text-sm mt-1">
-          {loadedSongs.length} playing from catalog
+          {queueSongs.length} playing from catalog
           {missingCount > 0 ? ` · ${missingCount} not found (stale or removed on Saavn)` : ''}
         </p>
       </div>
+      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-800 bg-zinc-900/40 p-3">
+        <label className="flex flex-col gap-1 text-xs text-zinc-400">
+          Type
+          <select
+            value={type}
+            onChange={(e) => updateUrl({ type: e.target.value, page: null })}
+            className="bg-zinc-800 text-white rounded-md px-2 py-2 text-sm"
+          >
+            <option value="all">All</option>
+            <option value="available">Available</option>
+            <option value="missing">Missing</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-zinc-400">
+          Sort
+          <select
+            value={sort}
+            onChange={(e) => updateUrl({ sort: e.target.value, page: null })}
+            className="bg-zinc-800 text-white rounded-md px-2 py-2 text-sm"
+          >
+            <option value="added">Added</option>
+            <option value="title">Title</option>
+            <option value="artist">Artist</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-zinc-400">
+          Order
+          <select
+            value={order}
+            onChange={(e) => updateUrl({ order: e.target.value, page: null })}
+            className="bg-zinc-800 text-white rounded-md px-2 py-2 text-sm"
+          >
+            <option value="desc">Descending</option>
+            <option value="asc">Ascending</option>
+          </select>
+        </label>
+      </div>
+      {sortedEntries.length === 0 && (
+        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-8 text-center text-zinc-400">
+          No liked songs match this filter.
+        </div>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-        {entries.map(({ saavnId, song }) => {
+        {pageEntries.map(({ saavnId, song }) => {
           if (song) {
-            const indexInQueue = loadedSongs.findIndex((s) => s.id === song.id);
+            const indexInQueue = queueSongs.findIndex((s) => s.id === song.id);
             return (
               <SongCard
                 key={saavnId}
                 song={song}
-                songs={loadedSongs}
+                songs={queueSongs}
                 index={indexInQueue >= 0 ? indexInQueue : 0}
               />
             );
@@ -180,14 +292,50 @@ function LikedSongsContent() {
           );
         })}
       </div>
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between text-sm">
+          <p className="text-zinc-400">
+            Page {currentPage} of {totalPages}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => updateUrl({ page: currentPage > 2 ? String(currentPage - 1) : null })}
+              disabled={currentPage === 1}
+              className="rounded-md bg-zinc-800 px-3 py-2 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-zinc-700 transition"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              onClick={() => updateUrl({ page: String(currentPage + 1) })}
+              disabled={currentPage === totalPages}
+              className="rounded-md bg-zinc-800 px-3 py-2 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-zinc-700 transition"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-export default function LikedSongsPage() {
+function LikedSongsPageContent() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { user } = useAuthStore();
+  const loginHref = getAuthHref('/login', getCurrentRelativeUrl(pathname, searchParams));
   if (!user) {
-    return <GuestPrompt />;
+    return <GuestPrompt loginHref={loginHref} />;
   }
   return <LikedSongsContent />;
+}
+
+export default function LikedSongsPage() {
+  return (
+    <Suspense fallback={<div className="text-zinc-400">Loading liked songs...</div>}>
+      <LikedSongsPageContent />
+    </Suspense>
+  );
 }
