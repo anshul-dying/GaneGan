@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { Play, Disc3, ListMusic, Mic2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useRouter } from 'next/navigation';
 import { usePlayerStore, type Song } from '@/store/usePlayerStore';
 import { Card } from '@repo/ui';
 
@@ -25,6 +26,7 @@ function KindPlaceholder({ kind }: { kind: SearchResultKind }) {
 }
 
 export default function SearchResultCard({ kind, item }: SearchResultCardProps) {
+  const router = useRouter();
   const { setQueue } = usePlayerStore();
   const title = (typeof item.title === 'string' && item.title) || (typeof item.name === 'string' && item.name) || 'Unknown';
   const sub =
@@ -49,17 +51,15 @@ export default function SearchResultCard({ kind, item }: SearchResultCardProps) 
 
   const handleClick = async () => {
     if (!id) return;
+    if (kind === 'album') {
+      router.push(`/album/${encodeURIComponent(id)}`);
+      return;
+    }
+    if (kind === 'playlist') {
+      router.push(`/playlist/${encodeURIComponent(id)}`);
+      return;
+    }
     try {
-      if (kind === 'album') {
-        const data = await api.getAlbum(id);
-        playFromSongs(data?.songs);
-        return;
-      }
-      if (kind === 'playlist') {
-        const data = await api.getPlaylist(id);
-        playFromSongs(data?.songs);
-        return;
-      }
       if (kind === 'artist') {
         const data = await api.getArtist(id);
         playFromSongs(data?.topSongs);
