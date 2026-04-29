@@ -53,5 +53,6 @@ vi.mock('lucide-react', () => {
     Maximize2: Icon,
     Trash2: Icon,
     PlusCircle: Icon,
+    Plus: Icon,
   };
 });

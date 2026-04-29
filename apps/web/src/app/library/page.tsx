@@ -1,13 +1,14 @@
 'use client';
 
-import { Suspense, useEffect, useMemo } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
-import { Library as LibraryIcon, Heart, PlusCircle } from 'lucide-react';
+import { Library as LibraryIcon, Heart, PlusCircle, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { buildUrlWithUpdatedParams, parseEnumParam, parsePositiveInt } from '@/lib/urlState';
 import { getAuthHref, getCurrentRelativeUrl } from '@/lib/authRedirect';
+import { CreatePlaylistModal } from '@/components/CreatePlaylistModal';
 
 type LibrarySortField = 'title' | 'count';
 type LibraryOrder = 'asc' | 'desc';
@@ -23,6 +24,7 @@ type LibraryItem = {
   title: string;
   type: Exclude<LibraryFilterType, 'all'>;
   count: number;
+  isCreating?: boolean;
 };
 
 function GuestPrompt({ loginHref }: { loginHref: string }) {
@@ -46,7 +48,8 @@ function LibraryContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { user } = useAuthStore();
-  const { likedSongIds, fetchLikedSongs } = useLibraryStore();
+  const { likedSongIds, playlists, fetchLikedSongs, fetchPlaylists, deletePlaylist } = useLibraryStore();
+  const [isCreatingPlaylist, setIsCreatingPlaylist] = useState(false);
   const page = parsePositiveInt(searchParams.get('page'));
   const sort = parseEnumParam(searchParams.get('sort'), SORT_FIELDS, 'title');
   const order = parseEnumParam(searchParams.get('order'), SORT_ORDERS, 'asc');
@@ -56,8 +59,9 @@ function LibraryContent() {
   useEffect(() => {
     if (user) {
       void fetchLikedSongs();
+      void fetchPlaylists();
     }
-  }, [user, fetchLikedSongs]);
+  }, [user, fetchLikedSongs, fetchPlaylists]);
 
   const updateUrl = (updates: Record<string, string | null>) => {
     const nextUrl = buildUrlWithUpdatedParams(pathname, searchParams, updates);
@@ -72,11 +76,18 @@ function LibraryContent() {
         type: 'liked',
         count: likedSongIds.length,
       },
+      ...playlists.map((p) => ({
+        id: p.id,
+        title: p.name,
+        type: 'playlist' as const,
+        count: p.songs.length,
+      })),
       {
         id: 'create-playlist',
         title: 'Create Playlist',
         type: 'playlist',
         count: 0,
+        isCreating: true,
       },
     ];
 
@@ -87,7 +98,7 @@ function LibraryContent() {
       return a.title.localeCompare(b.title) * direction;
     });
     return filtered;
-  }, [likedSongIds.length, order, sort, type]);
+  }, [likedSongIds.length, playlists, order, sort, type]);
 
   const totalPages = Math.max(1, Math.ceil(sortedItems.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -147,33 +158,62 @@ function LibraryContent() {
         </label>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-        {pageItems.map((item) =>
-          item.id === 'liked' ? (
-            <Link
-              key={item.id}
-              href="/liked"
-              className="bg-gradient-to-br from-indigo-700 to-indigo-400 aspect-square rounded-md p-6 flex flex-col justify-end group cursor-pointer shadow-lg hover:shadow-black/50 transition relative overflow-hidden"
-            >
-              <div className="absolute top-4 right-4 bg-white/20 p-3 rounded-full opacity-0 group-hover:opacity-100 transition duration-300">
-                <Heart size={24} fill="white" className="text-white" />
+        {pageItems.map((item) => {
+          if (item.id === 'liked') {
+            return (
+              <Link
+                key={item.id}
+                href="/liked"
+                className="bg-gradient-to-br from-indigo-700 to-indigo-400 aspect-square rounded-md p-6 flex flex-col justify-end group cursor-pointer shadow-lg hover:shadow-black/50 transition relative overflow-hidden"
+              >
+                <div className="absolute top-4 right-4 bg-white/20 p-3 rounded-full opacity-0 group-hover:opacity-100 transition duration-300">
+                  <Heart size={24} fill="white" className="text-white" />
+                </div>
+                <h2 className="text-2xl font-bold">Liked Songs</h2>
+                <p className="text-sm text-white/80">
+                  {item.count} liked song{item.count === 1 ? '' : 's'}
+                </p>
+              </Link>
+            );
+          } else if (item.isCreating) {
+            return (
+              <div
+                key={item.id}
+                onClick={() => setIsCreatingPlaylist(true)}
+                className="bg-zinc-900 aspect-square rounded-md p-6 flex flex-col items-center justify-center space-y-4 border border-zinc-800 border-dashed hover:border-zinc-600 transition cursor-pointer group"
+              >
+                <div className="bg-zinc-800 p-4 rounded-full group-hover:bg-zinc-700 transition">
+                  <PlusCircle size={32} className="text-zinc-400 group-hover:text-white" />
+                </div>
+                <span className="font-semibold text-zinc-400 group-hover:text-white">Create Playlist</span>
               </div>
-              <h2 className="text-2xl font-bold">Liked Songs</h2>
-              <p className="text-sm text-white/80">
-                {item.count} liked song{item.count === 1 ? '' : 's'}
-              </p>
-            </Link>
-          ) : (
-            <div
-              key={item.id}
-              className="bg-zinc-900 aspect-square rounded-md p-6 flex flex-col items-center justify-center space-y-4 border border-zinc-800 border-dashed hover:border-zinc-600 transition cursor-pointer group"
-            >
-              <div className="bg-zinc-800 p-4 rounded-full group-hover:bg-zinc-700 transition">
-                <PlusCircle size={32} className="text-zinc-400 group-hover:text-white" />
-              </div>
-              <span className="font-semibold text-zinc-400 group-hover:text-white">Create Playlist</span>
-            </div>
-          )
-        )}
+            );
+          } else {
+            return (
+              <Link
+                key={item.id}
+                href={`/playlist/${item.id}`}
+                className="bg-gradient-to-br from-purple-700 to-purple-400 aspect-square rounded-md p-6 flex flex-col justify-end group cursor-pointer shadow-lg hover:shadow-black/50 transition relative overflow-hidden"
+              >
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    deletePlaylist(item.id);
+                  }}
+                  className="absolute top-4 right-4 bg-white/20 p-2 rounded-full opacity-0 group-hover:opacity-100 transition duration-300 hover:bg-red-600 z-10"
+                  title="Delete playlist"
+                >
+                  <Trash2 size={16} className="text-white" />
+                </button>
+                <h2 className="text-2xl font-bold">{item.title}</h2>
+                <p className="text-sm text-white/80">
+                  {item.count} song{item.count === 1 ? '' : 's'}
+                </p>
+              </Link>
+            );
+          }
+        })}
       </div>
       {sortedItems.length === 0 && (
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-8 text-center text-zinc-400">
@@ -204,6 +244,9 @@ function LibraryContent() {
             </button>
           </div>
         </div>
+      )}
+      {isCreatingPlaylist && (
+        <CreatePlaylistModal onClose={() => setIsCreatingPlaylist(false)} />
       )}
     </div>
   );

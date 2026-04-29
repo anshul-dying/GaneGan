@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 
 export interface Song {
   id: string;
@@ -28,6 +29,8 @@ interface PlayerState {
   volume: number;
   queue: Song[];
   currentIndex: number;
+  shuffle: boolean;
+  repeat: 'off' | 'all' | 'one';
   setCurrentSong: (song: Song) => void;
   setQueue: (songs: Song[], startIndex?: number) => void;
   togglePlay: () => void;
@@ -35,43 +38,71 @@ interface PlayerState {
   setVolume: (volume: number) => void;
   next: () => void;
   previous: () => void;
+  toggleShuffle: () => void;
+  cycleRepeat: () => void;
 }
 
-export const usePlayerStore = create<PlayerState>((set, get) => ({
-  currentSong: null,
-  isPlaying: false,
-  volume: 0.7,
-  queue: [],
-  currentIndex: -1,
+export const usePlayerStore = create<PlayerState>()(
+  persist(
+    (set, get) => ({
+      currentSong: null,
+      isPlaying: false,
+      volume: 0.7,
+      queue: [],
+      currentIndex: -1,
+      shuffle: false,
+      repeat: 'off',
 
-  setCurrentSong: (song) => set({ currentSong: song, isPlaying: true }),
+      setCurrentSong: (song) => set({ currentSong: song, isPlaying: true }),
 
-  setQueue: (songs, startIndex = 0) => set({ 
-    queue: songs, 
-    currentIndex: startIndex, 
-    currentSong: songs[startIndex] || null,
-    isPlaying: true 
-  }),
+      setQueue: (songs, startIndex = 0) => set({ 
+        queue: songs, 
+        currentIndex: startIndex, 
+        currentSong: songs[startIndex] || null,
+        isPlaying: true 
+      }),
 
-  togglePlay: () => set((state) => ({ isPlaying: !state.isPlaying })),
-  
-  setIsPlaying: (isPlaying) => set({ isPlaying }),
+      togglePlay: () => set((state) => ({ isPlaying: !state.isPlaying })),
+      
+      setIsPlaying: (isPlaying) => set({ isPlaying }),
 
-  setVolume: (volume) => set({ volume }),
+      setVolume: (volume) => set({ volume }),
 
-  next: () => {
-    const { queue, currentIndex } = get();
-    if (currentIndex < queue.length - 1) {
-      const nextIndex = currentIndex + 1;
-      set({ currentIndex: nextIndex, currentSong: queue[nextIndex], isPlaying: true });
+      toggleShuffle: () => set((state) => ({ shuffle: !state.shuffle })),
+
+      cycleRepeat: () => set((state) => {
+        const modes: ('off' | 'all' | 'one')[] = ['off', 'all', 'one'];
+        const currentMode = state.repeat;
+        const nextIndex = (modes.indexOf(currentMode) + 1) % modes.length;
+        return { repeat: modes[nextIndex] };
+      }),
+
+      next: () => {
+        const { queue, currentIndex, shuffle } = get();
+        let nextIndex: number;
+
+        if (shuffle) {
+          nextIndex = Math.floor(Math.random() * queue.length);
+        } else {
+          nextIndex = currentIndex < queue.length - 1 ? currentIndex + 1 : 0;
+        }
+
+        if (queue.length > 0) {
+          set({ currentIndex: nextIndex, currentSong: queue[nextIndex], isPlaying: true });
+        }
+      },
+
+      previous: () => {
+        const { queue, currentIndex } = get();
+        if (currentIndex > 0) {
+          const prevIndex = currentIndex - 1;
+          set({ currentIndex: prevIndex, currentSong: queue[prevIndex], isPlaying: true });
+        }
+      },
+    }),
+    {
+      name: 'player-store',
+      partialize: (state) => ({ volume: state.volume, shuffle: state.shuffle, repeat: state.repeat }),
     }
-  },
-
-  previous: () => {
-    const { queue, currentIndex } = get();
-    if (currentIndex > 0) {
-      const prevIndex = currentIndex - 1;
-      set({ currentIndex: prevIndex, currentSong: queue[prevIndex], isPlaying: true });
-    }
-  },
-}));
+  )
+);

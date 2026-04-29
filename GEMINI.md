@@ -1,74 +1,76 @@
-# Project Overview: Full-Stack Music Player
+# Project Overview: Full-Stack Music Player (Turborepo)
 
-Modern full-stack music player, Spotify inspired. Next.js frontend, Node.js/Express backend. Uses third-party API for music, PostgreSQL for user features (liked songs, playlists).
+Spotify-inspired music player. Monorepo via Turborepo. Next.js frontend, Node.js/Express backend. Use Saavn API, PostgreSQL for user features.
 
 ## Technology Stack
 
 ### Frontend
-- **Framework:** Next.js (App Router, TypeScript)
-- **Styling:** Tailwind CSS
-- **State Management:** Zustand (auth, player state)
-- **Data Fetching:** TanStack Query (React Query) & Axios
-- **Icons:** Lucide React
-- **API Wrapper:** Interacts with `https://saavn.sumit.co/api` (JioSaavn API wrapper)
+- Framework: Next.js (App Router, TypeScript)
+- Styling: Tailwind CSS (v4)
+- State: Zustand (auth, player)
+- Data: TanStack Query & Axios
+- Icons: Lucide React
 
 ### Backend
-- **Runtime:** Node.js (TypeScript)
-- **Framework:** Express.js
-- **ORM:** Prisma
-- **Database:** PostgreSQL
-- **Authentication:** JSON Web Tokens (JWT) & Bcrypt
+- Runtime: Node.js (TypeScript)
+- Framework: Express.js
+- ORM: Prisma
+- DB: PostgreSQL
+- Auth: JWT & Bcrypt
 
 ## Project Structure
 
 ```text
-├── backend/                # Express server
-│   ├── prisma/             # Database schema and migrations
-│   ├── src/
-│   │   ├── controllers/    # API route handlers
-│   │   ├── lib/            # Shared utilities (Prisma client)
-│   │   ├── middlewares/    # Express middlewares (Auth)
-│   │   ├── routes/         # API route definitions
-│   │   └── index.ts        # Entry point
-│   └── package.json
-└── frontend/               # Next.js application
-    ├── src/
-    │   ├── app/            # Next.js App Router pages
-    │   ├── components/     # React components (Player, Sidebar, etc.)
-    │   ├── lib/            # API client and utilities
-    │   ├── store/          # Zustand state stores
-    │   └── globals.css     # Global styles
-    └── package.json
+├── apps/
+│   ├── api/                # Express server
+│   └── web/                # Next.js application
+├── packages/
+│   ├── contracts/          # Shared types and Zod schemas
+│   ├── db/                 # Prisma schema and client
+│   ├── ui/                 # Shared React components
+│   ├── eslint-config/      # Shared linting config
+│   └── typescript-config/  # Shared TS configs
+├── package.json            # Workspace root
+└── turbo.json              # Turbo pipeline config
 ```
 
 ## Building and Running
 
 ### Prerequisites
 - Node.js (v18+)
-- PostgreSQL database
+- PostgreSQL
 
-### Backend Setup
-1. Navigate to `backend/`.
-2. Install dependencies: `npm install`.
-3. Create `.env` based on `.env.example` or add:
+### Setup
+1. `npm install` in root.
+2. `apps/api/.env`:
    ```env
-   DATABASE_URL="postgresql://user:password@localhost:5432/music_player"
-   JWT_SECRET="your_secret_key"
-   PORT=5002
+   DATABASE_URL="..."
+   JWT_SECRET="..."
+   PORT=5001
    ```
-4. Run Prisma migrations: `npx prisma migrate dev`.
-5. Start development server: `npm run dev`.
+3. `apps/web/.env.local`:
+   ```env
+   NEXT_PUBLIC_SAAVN_API="..."
+   NEXT_PUBLIC_BACKEND_API="http://localhost:5001/api"
+   ```
 
-### Frontend Setup
-1. Navigate to `frontend/`.
-2. Install dependencies: `npm install`.
-3. Start development server: `npm run dev`.
-4. App at `http://localhost:3000`.
+### Commands
+- Dev: `npx turbo run dev`
+- Build: `npx turbo run build`
+- Test: `npx turbo run test`
+- Lint: `npx turbo run lint`
 
 ## Development Conventions
 
-- **State Management:** Zustand for global UI state (player, auth). TanStack Query for server state.
-- **Styling:** Tailwind CSS. "Zinc" palette, dark theme.
-- **Backend API:** Routes prefix `/api`. Protected routes use `authenticate` middleware.
-- **TypeScript:** Strict typing encouraged.
-- **Audio Playback:** `usePlayerStore` and `<Player />` component, HTML5 Audio API.
+- State: Zustand global UI, TanStack Query server state.
+- Styling: Tailwind CSS. Zinc palette, dark theme.
+- API: `/api` prefix. `authenticate` middleware for protected routes.
+- TS: Strict typing.
+- Audio: `usePlayerStore` + `<Player />`, HTML5 Audio API.
+
+## Recent Fixes
+
+- Playlists: Sidebar/Library cards link to `/playlist/[id]`.
+- Data: API detect UUID for local playlists. Fetch backend + Saavn details.
+- UI: `SongCard` fully clickable. `CreatePlaylistModal` extracted. Sidebar show real playlists.
+- Tests: Lucide mocks fixed. `SongCard` test updated.

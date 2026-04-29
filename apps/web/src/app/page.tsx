@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import SongCard from '@/components/SongCard';
 import { Song } from '@/store/usePlayerStore';
+import { SkeletonGrid } from '@/components/Skeleton';
 
 export default function Home() {
   const { data: trendingSongs, isLoading, error } = useQuery<Song[]>({
@@ -15,15 +16,7 @@ export default function Home() {
     return (
       <div className="flex flex-col space-y-6">
         <h1 className="text-3xl font-bold">Good morning</h1>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-          {[...Array(10)].map((_, i) => (
-            <div key={i} className="bg-zinc-900/40 p-4 rounded-md animate-pulse">
-              <div className="aspect-square bg-zinc-800 rounded-md mb-4" />
-              <div className="h-4 bg-zinc-800 rounded w-3/4 mb-2" />
-              <div className="h-3 bg-zinc-800 rounded w-1/2" />
-            </div>
-          ))}
-        </div>
+        <SkeletonGrid count={10} />
       </div>
     );
   }

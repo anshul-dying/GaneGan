@@ -9,7 +9,7 @@ import { isLikeableSaavnSong } from '@/lib/songGuards';
 import { cn } from '@/lib/utils';
 
 const Player = () => {
-  const { currentSong, isPlaying, togglePlay, volume, next, previous, setVolume, setIsPlaying } = usePlayerStore();
+  const { currentSong, isPlaying, togglePlay, volume, next, previous, setVolume, setIsPlaying, shuffle, toggleShuffle, repeat, cycleRepeat } = usePlayerStore();
   const { toggleLike, isLiked, fetchLikedSongs } = useLibraryStore();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [progress, setProgress] = useState(0);
@@ -81,8 +81,19 @@ const Player = () => {
     }
   };
 
-  const onEnded = () => {
-    next();
+  const handleEnded = () => {
+    if (repeat === 'one') {
+      if (audioRef.current) {
+        audioRef.current.currentTime = 0;
+        audioRef.current.play().catch((err) => {
+          if (!isAutoplayBlocked(err)) {
+            console.error("Replay failed", err);
+          }
+        });
+      }
+    } else {
+      next();
+    }
   };
 
   const handleProgressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -128,7 +139,7 @@ const Player = () => {
           src={audioUrl}
           onTimeUpdate={onTimeUpdate}
           onLoadedMetadata={onLoadedMetadata}
-          onEnded={onEnded}
+          onEnded={handleEnded}
           onError={(e) => {
             console.error("Audio error:", e);
             next();
@@ -178,7 +189,14 @@ const Player = () => {
       {/* Playback Controls */}
       <div className="flex flex-col items-center max-w-[40%] w-full space-y-1">
         <div className="flex items-center space-x-6">
-          <Shuffle size={20} className="text-zinc-400 hover:text-white cursor-pointer transition" />
+          <Shuffle 
+            size={20} 
+            className={cn(
+              "cursor-pointer transition",
+              shuffle ? "text-green-500" : "text-zinc-400 hover:text-white"
+            )}
+            onClick={toggleShuffle}
+          />
           <SkipBack size={24} onClick={previous} className="text-zinc-400 hover:text-white cursor-pointer transition" />
           <button 
             onClick={togglePlay}
@@ -191,7 +209,17 @@ const Player = () => {
             )}
           </button>
           <SkipForward size={24} onClick={next} className="text-zinc-400 hover:text-white cursor-pointer transition" />
-          <Repeat size={20} className="text-zinc-400 hover:text-white cursor-pointer transition" />
+          <Repeat 
+            size={20} 
+            className={cn(
+              "cursor-pointer transition",
+              repeat !== 'off' ? "text-green-500" : "text-zinc-400 hover:text-white"
+            )}
+            onClick={cycleRepeat}
+          />
+          {repeat === 'one' && (
+            <span className="absolute text-xs font-bold text-green-500 pointer-events-none">1</span>
+          )}
         </div>
         
         <div className="flex items-center space-x-2 w-full group">
