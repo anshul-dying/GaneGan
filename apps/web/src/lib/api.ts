@@ -1,58 +1,92 @@
 import axios from 'axios';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SAAVN_API;
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_API;
+
+const isUUID = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+const getAuthToken = () => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const storage = localStorage.getItem('auth-storage');
+    if (!storage) return null;
+    const parsed = JSON.parse(storage);
+    return parsed?.state?.token || null;
+  } catch (e) {
+    return null;
+  }
+};
 
 export const api = {
-  searchAll: async (query: string) => {
+  async searchAll(query: string) {
     const { data } = await axios.get(`${BASE_URL}/search?query=${query}`);
-    // The global search might not have downloadUrls. 
-    // If it's a song, we might need to use searchSongs instead for better data.
     return data.data;
   },
 
-  searchSongs: async (query: string) => {
+  async searchSongs(query: string) {
     const { data } = await axios.get(`${BASE_URL}/search/songs?query=${query}`);
     return data.data.results;
   },
   
-  getTrending: async () => {
+  async getTrending() {
     const { data } = await axios.get(`${BASE_URL}/search/songs?query=trending`);
     return data.data.results;
   },
 
-  getAlbum: async (id: string) => {
+  async getAlbum(id: string) {
     const { data } = await axios.get(`${BASE_URL}/albums?id=${encodeURIComponent(id)}`);
     return data.data;
   },
 
-  getPlaylist: async (id: string) => {
+  async getPlaylist(id: string) {
+    // If it's a UUID, it's a local user playlist
+    if (isUUID(id)) {
+      const token = getAuthToken();
+        
+      const { data: userPlaylist } = await axios.get(
+        `${BACKEND_URL}/user/playlists/${id}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      if (!userPlaylist.songs || userPlaylist.songs.length === 0) {
+        return { ...userPlaylist, songs: [] };
+      }
+
+      // Fetch song details for all songs in the playlist
+      const saavnIds = userPlaylist.songs.map((s: { saavnId: string }) => s.saavnId).join(',');
+      const songDetails = await this.getSongsDetails(saavnIds);
+      
+      return {
+        ...userPlaylist,
+        songs: songDetails
+      };
+    }
+
     const { data } = await axios.get(`${BASE_URL}/playlists?id=${encodeURIComponent(id)}`);
     return data.data;
   },
 
-  getArtist: async (id: string) => {
+  async getArtist(id: string) {
     const { data } = await axios.get(`${BASE_URL}/artists?id=${encodeURIComponent(id)}`);
     return data.data;
   },
 
-  getSongDetails: async (id: string) => {
-    // saavn.sumit.co (and most Saavn wrappers) expect `ids=`, not `id=`; `id` alone returns 400.
+  async getSongsDetails(ids: string) {
     const { data } = await axios.get(
-      `${BASE_URL}/songs?ids=${encodeURIComponent(id)}`
+      `${BASE_URL}/songs?ids=${encodeURIComponent(ids)}`
     );
-    if (data && typeof data === 'object' && 'success' in data && (data as { success?: boolean }).success === false) {
-      return undefined;
-    }
-    const list = data?.data;
+    return data?.data || [];
+  },
+
+  async getSongDetails(id: string) {
+    const list = await this.getSongsDetails(id);
     if (!Array.isArray(list) || list.length === 0) {
       return undefined;
     }
     return list[0];
   },
 
-  getHomePageData: async () => {
-    // Note: The API might have specific endpoints for charts/trending.
-    // For now, we'll use a search query for 'top charts' or similar.
+  async getHomePageData() {
     const { data } = await axios.get(`${BASE_URL}/search/songs?query=latest`);
     return data.data.results;
   }

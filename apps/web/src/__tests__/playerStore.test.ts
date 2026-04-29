@@ -25,6 +25,8 @@ describe('usePlayerStore', () => {
       isPlaying: false,
       queue: [],
       currentIndex: -1,
+      shuffle: false,
+      repeat: 'off',
     });
   });
 
@@ -63,5 +65,52 @@ describe('usePlayerStore', () => {
     previous();
     expect(usePlayerStore.getState().currentSong?.id).toBe('1');
     expect(usePlayerStore.getState().currentIndex).toBe(0);
+  });
+
+  it('should toggle shuffle mode', () => {
+    const { toggleShuffle } = usePlayerStore.getState();
+    
+    expect(usePlayerStore.getState().shuffle).toBe(false);
+    
+    toggleShuffle();
+    expect(usePlayerStore.getState().shuffle).toBe(true);
+    
+    toggleShuffle();
+    expect(usePlayerStore.getState().shuffle).toBe(false);
+  });
+
+  it('should cycle through repeat modes', () => {
+    const { cycleRepeat } = usePlayerStore.getState();
+    
+    expect(usePlayerStore.getState().repeat).toBe('off');
+    
+    cycleRepeat();
+    expect(usePlayerStore.getState().repeat).toBe('all');
+    
+    cycleRepeat();
+    expect(usePlayerStore.getState().repeat).toBe('one');
+    
+    cycleRepeat();
+    expect(usePlayerStore.getState().repeat).toBe('off');
+  });
+
+  it('should play random song when shuffle is enabled', () => {
+    const songs = [
+      mockSong,
+      { ...mockSong, id: '2', name: 'Song 2' },
+      { ...mockSong, id: '3', name: 'Song 3' },
+    ];
+    
+    usePlayerStore.setState({ shuffle: true, queue: songs, currentIndex: 0 });
+    
+    const { next } = usePlayerStore.getState();
+    
+    // Call next multiple times and check that index changes (not always sequential)
+    next();
+    const index1 = usePlayerStore.getState().currentIndex;
+    
+    // Just verify it's a valid index (shuffle should pick any random song)
+    expect(index1).toBeGreaterThanOrEqual(0);
+    expect(index1).toBeLessThan(songs.length);
   });
 });

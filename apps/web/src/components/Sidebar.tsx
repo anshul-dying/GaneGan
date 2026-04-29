@@ -1,15 +1,26 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Home, Search, Library, PlusSquare, Heart, LogOut, User as UserIcon } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useLibraryStore } from '@/store/useLibraryStore';
 import { getAuthHref } from '@/lib/authRedirect';
+import { CreatePlaylistModal } from './CreatePlaylistModal';
 
 const Sidebar = () => {
   const pathname = usePathname();
   const { user, logout } = useAuthStore();
+  const { playlists, fetchPlaylists } = useLibraryStore();
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const loginHref = getAuthHref('/login', pathname);
+
+  useEffect(() => {
+    if (user) {
+      void fetchPlaylists();
+    }
+  }, [user, fetchPlaylists]);
 
   return (
     <div className="flex flex-col h-full bg-black text-gray-400 w-64 p-6 space-y-6">
@@ -23,26 +34,35 @@ const Sidebar = () => {
       </div>
 
       <nav className="space-y-4">
-        <Link href="/" className="flex items-center space-x-4 hover:text-white transition-colors">
+        <Link href="/" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/' ? 'text-white' : ''}`}>
           <Home size={24} />
           <span className="font-semibold text-sm">Home</span>
         </Link>
-        <Link href="/search" className="flex items-center space-x-4 hover:text-white transition-colors">
+        <Link href="/search" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/search' ? 'text-white' : ''}`}>
           <Search size={24} />
           <span className="font-semibold text-sm">Search</span>
         </Link>
-        <Link href="/library" className="flex items-center space-x-4 hover:text-white transition-colors">
+        <Link href="/library" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/library' ? 'text-white' : ''}`}>
           <Library size={24} />
           <span className="font-semibold text-sm">Your Library</span>
         </Link>
       </nav>
 
       <div className="space-y-4 pt-4">
-        <button className="flex items-center space-x-4 hover:text-white transition-colors">
+        <button 
+          onClick={() => {
+            if (user) {
+              setShowCreateModal(true);
+            } else {
+              window.location.href = loginHref;
+            }
+          }}
+          className="flex items-center space-x-4 hover:text-white transition-colors w-full text-left"
+        >
           <PlusSquare size={24} />
           <span className="font-semibold text-sm">Create Playlist</span>
         </button>
-        <Link href="/liked" className="flex items-center space-x-4 hover:text-white transition-colors">
+        <Link href="/liked" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/liked' ? 'text-white' : ''}`}>
           <div className="bg-gradient-to-br from-indigo-700 to-blue-300 p-1 rounded-sm">
             <Heart size={16} fill="white" className="text-white" />
           </div>
@@ -53,11 +73,18 @@ const Sidebar = () => {
       <div className="border-t border-gray-800 pt-4 overflow-y-auto flex-1">
         <p className="text-xs uppercase tracking-widest font-bold mb-4">Playlists</p>
         <div className="space-y-2">
-          {['Chill Vibes', 'Gym Mix', 'Coding Beats'].map((playlist) => (
-            <p key={playlist} className="text-sm hover:text-white cursor-pointer transition-colors truncate">
-              {playlist}
-            </p>
+          {playlists.map((playlist) => (
+            <Link 
+              key={playlist.id} 
+              href={`/playlist/${playlist.id}`}
+              className={`block text-sm hover:text-white transition-colors truncate ${pathname === `/playlist/${playlist.id}` ? 'text-white font-medium' : ''}`}
+            >
+              {playlist.name}
+            </Link>
           ))}
+          {user && playlists.length === 0 && (
+            <p className="text-xs text-zinc-500 italic">No playlists yet</p>
+          )}
         </div>
       </div>
 
@@ -88,6 +115,10 @@ const Sidebar = () => {
           </Link>
         )}
       </div>
+
+      {showCreateModal && (
+        <CreatePlaylistModal onClose={() => setShowCreateModal(false)} />
+      )}
     </div>
   );
 };

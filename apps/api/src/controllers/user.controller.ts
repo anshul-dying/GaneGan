@@ -87,6 +87,30 @@ export const getUserPlaylists = async (req: AuthRequest, res: Response) => {
   }
 };
 
+export const getPlaylistById = async (req: AuthRequest, res: Response) => {
+  try {
+    const playlistId = req.params.playlistId as string;
+    const userId = req.userId!;
+
+    const playlist = await prisma.playlist.findUnique({
+      where: { id: playlistId },
+      include: { songs: true },
+    });
+
+    if (!playlist) {
+      return res.status(404).json({ message: 'Playlist not found' });
+    }
+
+    if (playlist.userId !== userId) {
+      return res.status(403).json({ message: 'Not authorized to view this playlist' });
+    }
+
+    res.json(playlist);
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching playlist', error });
+  }
+};
+
 export const addSongToPlaylist = async (req: AuthRequest, res: Response) => {
   try {
     const { playlistId, saavnId }: AddSongToPlaylistInput = req.body;
@@ -98,5 +122,56 @@ export const addSongToPlaylist = async (req: AuthRequest, res: Response) => {
     res.status(201).json(playlistSong);
   } catch (error) {
     res.status(500).json({ message: 'Error adding song to playlist', error });
+  }
+};
+
+export const deletePlaylist = async (req: AuthRequest, res: Response) => {
+  try {
+    const playlistId = req.params.playlistId as string;
+    const userId = req.userId!;
+
+    const playlist = await prisma.playlist.findUnique({
+      where: { id: playlistId },
+    });
+
+    if (!playlist || playlist.userId !== userId) {
+      return res.status(403).json({ message: 'Not authorized to delete this playlist' });
+    }
+
+    await prisma.playlistSong.deleteMany({
+      where: { playlistId },
+    });
+
+    await prisma.playlist.delete({
+      where: { id: playlistId },
+    });
+
+    res.status(200).json({ message: 'Playlist deleted' });
+  } catch (error) {
+    res.status(500).json({ message: 'Error deleting playlist', error });
+  }
+};
+
+export const removeSongFromPlaylist = async (req: AuthRequest, res: Response) => {
+  try {
+    const playlistId = req.params.playlistId as string;
+    const saavnId = req.params.saavnId as string;
+    const userId = req.userId!;
+
+    const playlist = await prisma.playlist.findUnique({
+      where: { id: playlistId },
+    });
+
+    if (!playlist || playlist.userId !== userId) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+
+    await prisma.playlistSong.delete({
+      where: { playlistId_saavnId: { playlistId, saavnId } },
+    });
+
+    res.status(200).json({ message: 'Song removed from playlist' });
+  } catch (error) {
+    res.status(500).json({ message: 'Error removing song from playlist', error });
   }
 };

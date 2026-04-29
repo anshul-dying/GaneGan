@@ -7,6 +7,7 @@ import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigat
 import { api } from '@/lib/api';
 import { buildUrlWithUpdatedParams, parsePositiveInt } from '@/lib/urlState';
 import { Song, usePlayerStore } from '@/store/usePlayerStore';
+import { SkeletonList } from '@/components/Skeleton';
 
 const PAGE_SIZE = 20;
 
@@ -112,7 +113,15 @@ function PlaylistPageContent() {
   };
 
   if (isLoading) {
-    return <div className="text-zinc-400">Loading playlist...</div>;
+    return (
+      <div className="space-y-6">
+        <div>
+          <div className="h-9 bg-zinc-800 rounded w-40 animate-pulse mb-3" />
+          <div className="h-4 bg-zinc-800 rounded w-32 animate-pulse" />
+        </div>
+        <SkeletonList count={15} />
+      </div>
+    );
   }
 
   if (error) {

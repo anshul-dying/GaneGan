@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import SongCard from '@/components/SongCard';
 import SearchResultCard from '@/components/SearchResultCard';
+import { SkeletonGrid, SkeletonSection } from '@/components/Skeleton';
 
 function SearchContent() {
   const router = useRouter();
@@ -165,15 +166,12 @@ function SearchContent() {
       {debouncedQuery && (
         <div className="space-y-12">
           {isLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-              {[...Array(5)].map((_, i) => (
-                <div key={i} className="bg-zinc-900/40 p-4 rounded-md animate-pulse">
-                  <div className="aspect-square bg-zinc-800 rounded-md mb-4" />
-                  <div className="h-4 bg-zinc-800 rounded w-3/4 mb-2" />
-                  <div className="h-3 bg-zinc-800 rounded w-1/2" />
-                </div>
-              ))}
-            </div>
+            <>
+              <SkeletonSection count={5} />
+              <SkeletonSection count={5} />
+              <SkeletonSection count={5} />
+              <SkeletonSection count={5} />
+            </>
           ) : results ? (
             <>
               {renderSongSection('Songs', results.songs?.results || [])}

@@ -6,7 +6,10 @@ import {
   getLikedSongs, 
   createPlaylist, 
   getUserPlaylists, 
-  addSongToPlaylist 
+  getPlaylistById,
+  addSongToPlaylist,
+  deletePlaylist,
+  removeSongFromPlaylist
 } from '../controllers/user.controller';
 import { validate } from '../middlewares/validate.middleware';
 import { 
@@ -25,6 +28,9 @@ router.get('/liked', getLikedSongs);
 
 router.post('/playlists', validate(CreatePlaylistSchema), createPlaylist);
 router.get('/playlists', getUserPlaylists);
+router.get('/playlists/:playlistId', getPlaylistById);
 router.post('/playlists/add', validate(AddSongToPlaylistSchema), addSongToPlaylist);
+router.delete('/playlists/:playlistId', deletePlaylist);
+router.delete('/playlists/:playlistId/songs/:saavnId', removeSongFromPlaylist);
 
 export default router;
