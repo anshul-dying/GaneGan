@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import SongCard from '@/components/SongCard';
 import SearchResultCard from '@/components/SearchResultCard';
 import { SkeletonGrid, SkeletonSection } from '@/components/Skeleton';
+import { EmptyState } from '@/components/EmptyState';
 
 function SearchContent() {
   const router = useRouter();
@@ -153,6 +154,7 @@ function SearchContent() {
             ].map((genre) => (
               <div 
                 key={genre.name} 
+                onClick={() => setQuery(genre.name)}
                 className={`aspect-square rounded-lg p-4 font-bold text-xl cursor-pointer hover:scale-[1.02] transition active:scale-95 overflow-hidden relative ${genre.color}`}
               >
                 {genre.name}
@@ -180,7 +182,11 @@ function SearchContent() {
               {renderArtistSection(results.artists?.results || [])}
             </>
           ) : (
-            <p className="text-zinc-400">No results found for "{debouncedQuery}".</p>
+            <EmptyState 
+              icon={SearchIcon}
+              title="No results found"
+              description={`We couldn't find anything matching "${debouncedQuery}". Try searching for something else.`}
+            />
           )}
         </div>
       )}

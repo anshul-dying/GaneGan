@@ -3,13 +3,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play, Pause, SkipBack, SkipForward, Repeat, Shuffle, Volume2, Maximize2, ListMusic, Heart } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
 import { isLikeableSaavnSong } from '@/lib/songGuards';
 import { cn } from '@/lib/utils';
 
 const Player = () => {
-  const { currentSong, isPlaying, togglePlay, volume, next, previous, setVolume, setIsPlaying, shuffle, toggleShuffle, repeat, cycleRepeat } = usePlayerStore();
+  const { 
+    currentSong, isPlaying, togglePlay, volume, next, previous, 
+    setVolume, setIsPlaying, shuffle, toggleShuffle, repeat, 
+    cycleRepeat, toggleQueue, showQueue 
+  } = usePlayerStore();
   const { toggleLike, isLiked, fetchLikedSongs } = useLibraryStore();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [progress, setProgress] = useState(0);
@@ -167,9 +172,26 @@ const Player = () => {
           <span className="text-sm font-semibold hover:underline cursor-pointer truncate" title={currentSong.name}>
             {currentSong.name}
           </span>
-          <span className="text-xs text-zinc-400 hover:underline cursor-pointer truncate">
-            {currentSong.primaryArtists}
-          </span>
+          <div className="text-xs text-zinc-400 truncate">
+            {currentSong.artists?.primary?.length > 0 ? (
+              currentSong.artists.primary.map((artist, i) => (
+                <span key={artist.id}>
+                  <Link 
+                    href={`/artist/${artist.id}`}
+                    prefetch={false}
+                    className="hover:underline hover:text-white transition"
+                  >
+                    {artist.name}
+                  </Link>
+                  {i < currentSong.artists.primary.length - 1 ? ', ' : ''}
+                </span>
+              ))
+            ) : (
+              <span className="hover:underline cursor-pointer">
+                {currentSong.primaryArtists}
+              </span>
+            )}
+          </div>
         </div>
         {canLike ? (
           <Heart
@@ -242,7 +264,14 @@ const Player = () => {
 
       {/* Volume & Other Controls */}
       <div className="flex items-center justify-end w-1/3 space-x-3">
-        <ListMusic size={20} className="text-zinc-400 hover:text-white cursor-pointer" />
+        <ListMusic 
+          size={20} 
+          onClick={toggleQueue}
+          className={cn(
+            "cursor-pointer transition",
+            showQueue ? "text-green-500" : "text-zinc-400 hover:text-white"
+          )} 
+        />
         <div className="flex items-center space-x-2 w-32 group">
           <Volume2 size={20} className="text-zinc-400 hover:text-white cursor-pointer flex-shrink-0" />
           <div className="relative flex-1 h-1 flex items-center">

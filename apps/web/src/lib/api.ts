@@ -89,5 +89,34 @@ export const api = {
   async getHomePageData() {
     const { data } = await axios.get(`${BASE_URL}/search/songs?query=latest`);
     return data.data.results;
+  },
+
+  async updateProfile(name?: string, email?: string) {
+    const token = getAuthToken();
+    const { data } = await axios.patch(
+      `${BACKEND_URL}/user/profile`,
+      { name, email },
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    return data;
+  },
+
+  async updatePassword(currentPassword: string, newPassword: string) {
+    const token = getAuthToken();
+    const { data } = await axios.patch(
+      `${BACKEND_URL}/user/password`,
+      { currentPassword, newPassword },
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    return data;
+  },
+
+  async deleteAccount() {
+    const token = getAuthToken();
+    const { data } = await axios.delete(
+      `${BACKEND_URL}/user`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    return data;
   }
 };

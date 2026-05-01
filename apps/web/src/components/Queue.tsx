@@ -1,0 +1,105 @@
+'use client';
+
+import React from 'react';
+import { usePlayerStore, Song } from '@/store/usePlayerStore';
+import { X, Play, Trash2, ListMusic } from 'lucide-react';
+import Image from 'next/image';
+
+interface QueueProps {
+  onClose: () => void;
+}
+
+export const Queue = ({ onClose }: QueueProps) => {
+  const { queue, currentIndex, setQueue, removeFromQueue, clearQueue } = usePlayerStore();
+
+  const handlePlayFromQueue = (index: number) => {
+    setQueue(queue, index);
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-zinc-900 border-l border-zinc-800 w-80 shadow-2xl">
+      <div className="p-4 border-b border-zinc-800 flex items-center justify-between">
+        <h2 className="font-bold text-lg flex items-center gap-2">
+          <ListMusic size={20} />
+          Queue
+        </h2>
+        <div className="flex items-center gap-2">
+          <button 
+            onClick={clearQueue}
+            className="text-xs text-zinc-400 hover:text-white transition"
+          >
+            Clear
+          </button>
+          <button 
+            onClick={onClose}
+            className="p-1 hover:bg-zinc-800 rounded-full transition"
+          >
+            <X size={20} />
+          </button>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        {queue.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-full p-8 text-center text-zinc-500">
+            <ListMusic size={48} className="mb-4 opacity-20" />
+            <p>Your queue is empty</p>
+          </div>
+        ) : (
+          <div className="p-2 space-y-1">
+            {queue.map((song, index) => {
+              const isCurrent = index === currentIndex;
+              const imageUrl = song.image?.[0] ? (song.image[song.image.length - 1]?.link || song.image[song.image.length - 1]?.url || '') : '';
+
+              return (
+                <div 
+                  key={`${song.id}-${index}`}
+                  className={`group flex items-center gap-3 p-2 rounded-md hover:bg-zinc-800/50 transition relative ${isCurrent ? 'bg-zinc-800/80 ring-1 ring-green-500/50' : ''}`}
+                >
+                  <div className="relative w-10 h-10 flex-shrink-0 bg-zinc-800 rounded overflow-hidden">
+                    {imageUrl && !imageUrl.includes('jiosaavn.com/_i/') ? (
+                      <Image 
+                        src={imageUrl} 
+                        alt={song.name} 
+                        fill 
+                        className="object-cover"
+                        sizes="40px"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-zinc-500">
+                        <ListMusic size={16} />
+                      </div>
+                    )}
+                    <button 
+                      onClick={() => handlePlayFromQueue(index)}
+                      className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
+                    >
+                      <Play size={16} fill="white" className="text-white" />
+                    </button>
+                  </div>
+                  
+                  <div className="flex-1 min-w-0">
+                    <p className={`text-sm font-medium truncate ${isCurrent ? 'text-green-500' : 'text-white'}`}>
+                      {song.name}
+                    </p>
+                    <p className="text-xs text-zinc-400 truncate">
+                      {song.primaryArtists}
+                    </p>
+                  </div>
+
+                  <button 
+                    onClick={() => removeFromQueue(index)}
+                    className="opacity-0 group-hover:opacity-100 p-1.5 hover:text-red-500 transition text-zinc-400"
+                    title="Remove from queue"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

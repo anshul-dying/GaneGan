@@ -11,6 +11,7 @@ import { buildUrlWithUpdatedParams, parseEnumParam, parsePositiveInt } from '@/l
 import { getAuthHref, getCurrentRelativeUrl } from '@/lib/authRedirect';
 import SongCard from '@/components/SongCard';
 import { Song } from '@/store/usePlayerStore';
+import { EmptyState } from '@/components/EmptyState';
 
 function songIdString(v: unknown): string | null {
   if (typeof v === 'string' && v.length > 0) return v;
@@ -207,12 +208,13 @@ function LikedSongsContent() {
     return (
       <div className="flex flex-col space-y-6">
         <h1 className="text-3xl font-bold">Liked songs</h1>
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-10 text-center">
-          <p className="text-zinc-400 mb-4">You have not liked any songs yet. Use the heart on the player while a track is playing.</p>
-          <Link href="/search" className="text-green-500 font-semibold hover:underline">
-            Search for music
-          </Link>
-        </div>
+        <EmptyState 
+          icon={Heart}
+          title="No liked songs"
+          description="You haven't liked any songs yet. Start exploring and heart your favorites!"
+          actionLabel="Search for music"
+          actionHref="/search"
+        />
       </div>
     );
   }

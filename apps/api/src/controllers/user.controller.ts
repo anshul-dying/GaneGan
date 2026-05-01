@@ -1,11 +1,79 @@
 import { Response } from 'express';
+import bcrypt from 'bcryptjs';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middlewares/auth.middleware';
 import { 
   LikeSongInput, 
   CreatePlaylistInput, 
-  AddSongToPlaylistInput 
+  AddSongToPlaylistInput,
+  UpdateProfileInput,
+  UpdatePasswordInput
 } from '@repo/contracts';
+
+// User Profile
+export const updateProfile = async (req: AuthRequest, res: Response) => {
+  try {
+    const { name, email }: UpdateProfileInput = req.body;
+    const userId = req.userId!;
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(name && { name }),
+        ...(email && { email }),
+      },
+      select: { id: true, email: true, name: true },
+    });
+
+    res.json(user);
+  } catch (error) {
+    res.status(500).json({ message: 'Error updating profile', error });
+  }
+};
+
+export const updatePassword = async (req: AuthRequest, res: Response) => {
+  try {
+    const { currentPassword, newPassword }: UpdatePasswordInput = req.body;
+    const userId = req.userId!;
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const isValid = await bcrypt.compare(currentPassword, user.password);
+    if (!isValid) return res.status(401).json({ message: 'Invalid current password' });
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await prisma.user.update({
+      where: { id: userId },
+      data: { password: hashedPassword },
+    });
+
+    res.json({ message: 'Password updated successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Error updating password', error });
+  }
+};
+
+export const deleteAccount = async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.userId!;
+
+    // Delete related data first (though cascading should handle this if configured in Prisma)
+    await prisma.likedSong.deleteMany({ where: { userId } });
+    
+    const userPlaylists = await prisma.playlist.findMany({ where: { userId } });
+    for (const playlist of userPlaylists) {
+      await prisma.playlistSong.deleteMany({ where: { playlistId: playlist.id } });
+    }
+    await prisma.playlist.deleteMany({ where: { userId } });
+    
+    await prisma.user.delete({ where: { id: userId } });
+
+    res.json({ message: 'Account deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Error deleting account', error });
+  }
+};
 
 // Liked Songs
 export const likeSong = async (req: AuthRequest, res: Response) => {

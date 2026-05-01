@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Home, Search, Library, PlusSquare, Heart, LogOut, User as UserIcon } from 'lucide-react';
+import { Home, Search, Library, PlusSquare, Heart, LogOut, User as UserIcon, Settings } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
@@ -91,11 +91,20 @@ const Sidebar = () => {
       <div className="mt-auto pt-6 border-t border-gray-800">
         {user ? (
           <div className="space-y-4">
-            <div className="flex items-center space-x-3 text-white">
-              <div className="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center">
-                <UserIcon size={16} />
+            <div className="flex flex-col space-y-3">
+              <div className="flex items-center space-x-3 text-white">
+                <div className="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center">
+                  <UserIcon size={16} />
+                </div>
+                <span className="text-sm font-semibold truncate">{user.name}</span>
               </div>
-              <span className="text-sm font-semibold truncate">{user.name}</span>
+              <Link 
+                href="/settings"
+                className={`flex items-center space-x-3 hover:text-white transition-colors text-sm ${pathname === '/settings' ? 'text-white' : ''}`}
+              >
+                <Settings size={20} />
+                <span>Settings</span>
+              </Link>
             </div>
             <button 
               onClick={logout}

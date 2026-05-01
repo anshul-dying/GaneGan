@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Play, ListMusic, Plus } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Song, usePlayerStore } from '@/store/usePlayerStore';
 import { Card } from '@repo/ui';
 import { AddToPlaylistModal } from './AddToPlaylistModal';
@@ -69,7 +70,25 @@ const SongCard = ({ song, songs, index }: SongCardProps) => {
           </button>
         </div>
         <h3 className="font-bold text-base truncate mb-1">{song.name}</h3>
-        <p className="text-zinc-400 text-sm truncate">{song.primaryArtists}</p>
+        <div className="text-zinc-400 text-sm truncate">
+          {song.artists?.primary?.length > 0 ? (
+            song.artists.primary.map((artist, i) => (
+              <span key={artist.id}>
+                <Link 
+                  href={`/artist/${artist.id}`}
+                  onClick={(e) => e.stopPropagation()}
+                  prefetch={false}
+                  className="hover:underline hover:text-white transition"
+                >
+                  {artist.name}
+                </Link>
+                {i < song.artists.primary.length - 1 ? ', ' : ''}
+              </span>
+            ))
+          ) : (
+            song.primaryArtists
+          )}
+        </div>
       </Card>
       {showAddToPlaylist && (
         <AddToPlaylistModal 

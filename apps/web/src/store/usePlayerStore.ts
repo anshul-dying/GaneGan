@@ -31,6 +31,7 @@ interface PlayerState {
   currentIndex: number;
   shuffle: boolean;
   repeat: 'off' | 'all' | 'one';
+  showQueue: boolean;
   setCurrentSong: (song: Song) => void;
   setQueue: (songs: Song[], startIndex?: number) => void;
   togglePlay: () => void;
@@ -40,6 +41,9 @@ interface PlayerState {
   previous: () => void;
   toggleShuffle: () => void;
   cycleRepeat: () => void;
+  removeFromQueue: (index: number) => void;
+  clearQueue: () => void;
+  toggleQueue: () => void;
 }
 
 export const usePlayerStore = create<PlayerState>()(
@@ -52,6 +56,33 @@ export const usePlayerStore = create<PlayerState>()(
       currentIndex: -1,
       shuffle: false,
       repeat: 'off',
+      showQueue: false,
+
+      removeFromQueue: (index: number) => set((state) => {
+        const newQueue = [...state.queue];
+        newQueue.splice(index, 1);
+        
+        let newIndex = state.currentIndex;
+        if (index < state.currentIndex) {
+          newIndex -= 1;
+        } else if (index === state.currentIndex) {
+          // If we remove the current song, play the next one
+          if (newQueue.length === 0) {
+            return { queue: [], currentIndex: -1, currentSong: null, isPlaying: false };
+          }
+          newIndex = index % newQueue.length;
+        }
+        
+        return { 
+          queue: newQueue, 
+          currentIndex: newIndex, 
+          currentSong: newQueue[newIndex] || null 
+        };
+      }),
+
+      clearQueue: () => set({ queue: [], currentIndex: -1, currentSong: null, isPlaying: false }),
+
+      toggleQueue: () => set((state) => ({ showQueue: !state.showQueue })),
 
       setCurrentSong: (song) => set({ currentSong: song, isPlaying: true }),
 

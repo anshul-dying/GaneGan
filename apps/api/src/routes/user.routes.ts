@@ -9,18 +9,27 @@ import {
   getPlaylistById,
   addSongToPlaylist,
   deletePlaylist,
-  removeSongFromPlaylist
+  removeSongFromPlaylist,
+  updateProfile,
+  updatePassword,
+  deleteAccount
 } from '../controllers/user.controller';
 import { validate } from '../middlewares/validate.middleware';
 import { 
   LikeSongSchema, 
   CreatePlaylistSchema, 
-  AddSongToPlaylistSchema 
+  AddSongToPlaylistSchema,
+  UpdateProfileSchema,
+  UpdatePasswordSchema
 } from '@repo/contracts';
 
 const router = Router();
 
 router.use(authenticate);
+
+router.patch('/profile', validate(UpdateProfileSchema), updateProfile);
+router.patch('/password', validate(UpdatePasswordSchema), updatePassword);
+router.delete('/', deleteAccount);
 
 router.post('/like', validate(LikeSongSchema), likeSong);
 router.delete('/like/:saavnId', unlikeSong);

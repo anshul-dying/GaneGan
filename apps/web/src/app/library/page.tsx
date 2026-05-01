@@ -9,6 +9,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { buildUrlWithUpdatedParams, parseEnumParam, parsePositiveInt } from '@/lib/urlState';
 import { getAuthHref, getCurrentRelativeUrl } from '@/lib/authRedirect';
 import { CreatePlaylistModal } from '@/components/CreatePlaylistModal';
+import { EmptyState } from '@/components/EmptyState';
 
 type LibrarySortField = 'title' | 'count';
 type LibraryOrder = 'asc' | 'desc';
@@ -216,9 +217,11 @@ function LibraryContent() {
         })}
       </div>
       {sortedItems.length === 0 && (
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-8 text-center text-zinc-400">
-          No library items match this filter.
-        </div>
+        <EmptyState 
+          icon={LibraryIcon}
+          title="No items found"
+          description="We couldn't find any items matching your current filters."
+        />
       )}
       {totalPages > 1 && (
         <div className="flex items-center justify-between text-sm">

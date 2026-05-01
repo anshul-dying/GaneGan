@@ -6,6 +6,7 @@ import axios from 'axios';
 import { useAuthStore } from '@/store/useAuthStore';
 import Link from 'next/link';
 import { Button } from '@repo/ui';
+import { RegisterSchema } from '@repo/contracts';
 import { getAuthHref, sanitizeCallbackUrl } from '@/lib/authRedirect';
 
 function RegisterContent() {
@@ -25,6 +26,14 @@ function RegisterContent() {
     setError('');
 
     try {
+      // Client-side validation
+      const validation = RegisterSchema.safeParse({ email, password, name });
+      if (!validation.success) {
+        setError(validation.error.errors[0].message);
+        setIsLoading(false);
+        return;
+      }
+
       const { data } = await axios.post(`${process.env.NEXT_PUBLIC_BACKEND_API}/auth/register`, {
         email,
         password,

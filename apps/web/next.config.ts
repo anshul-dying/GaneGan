@@ -18,6 +18,11 @@ const nextConfig: NextConfig = {
         hostname: 'www.jiosaavn.com',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'static.saavncdn.com',
+        pathname: '/**',
+      },
     ],
   },
 };

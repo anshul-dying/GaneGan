@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ListMusic } from 'lucide-react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { api } from '@/lib/api';
 import { buildUrlWithUpdatedParams, parsePositiveInt } from '@/lib/urlState';
 import { Song, usePlayerStore } from '@/store/usePlayerStore';
@@ -148,21 +149,46 @@ function PlaylistPageContent() {
           const active = song.id === highlightedSongId;
           const rowIndex = pageStart + index + 1;
           return (
-            <button
+            <div
               key={song.id}
-              type="button"
+              role="button"
+              tabIndex={0}
               onClick={() => playSong(song)}
-              className={`w-full flex items-center gap-4 px-4 py-3 text-left border-b last:border-b-0 border-zinc-800 hover:bg-zinc-800/60 transition ${
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  playSong(song);
+                }
+              }}
+              className={`w-full flex items-center gap-4 px-4 py-3 text-left border-b last:border-b-0 border-zinc-800 hover:bg-zinc-800/60 transition cursor-pointer ${
                 active ? 'bg-zinc-800 ring-1 ring-green-500/70' : 'bg-zinc-900/40'
               }`}
             >
               <span className="w-8 text-zinc-500 text-sm">{rowIndex}</span>
               <ListMusic size={16} className="text-zinc-500" />
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{song.name}</p>
-                <p className="truncate text-zinc-400 text-sm">{song.primaryArtists}</p>
+                <div className="truncate text-zinc-400 text-sm">
+                  {song.artists?.primary?.length > 0 ? (
+                    song.artists.primary.map((artist, i) => (
+                      <span key={artist.id}>
+                        <Link 
+                          href={`/artist/${artist.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          prefetch={false}
+                          className="hover:underline hover:text-white transition"
+                        >
+                          {artist.name}
+                        </Link>
+                        {i < song.artists.primary.length - 1 ? ', ' : ''}
+                      </span>
+                    ))
+                  ) : (
+                    song.primaryArtists
+                  )}
+                </div>
               </div>
-            </button>
+            </div>
           );
         })}
       </div>

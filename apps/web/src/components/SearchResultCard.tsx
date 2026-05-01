@@ -59,14 +59,9 @@ export default function SearchResultCard({ kind, item }: SearchResultCardProps) 
       router.push(`/playlist/${encodeURIComponent(id)}`);
       return;
     }
-    try {
-      if (kind === 'artist') {
-        const data = await api.getArtist(id);
-        playFromSongs(data?.topSongs);
-        return;
-      }
-    } catch (e) {
-      console.error('SearchResultCard play failed', e);
+    if (kind === 'artist') {
+      router.push(`/artist/${encodeURIComponent(id)}`);
+      return;
     }
   };
 
