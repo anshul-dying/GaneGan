@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { buildUrlWithUpdatedParams, parsePositiveInt } from '@/lib/urlState';
 import { Song, usePlayerStore } from '@/store/usePlayerStore';
 import { SkeletonList } from '@/components/Skeleton';
+import { useTerms } from '@/hooks/useTerms';
 
 const PAGE_SIZE = 20;
 
@@ -45,6 +46,7 @@ function PlaylistPageContent() {
   const id = typeof params.id === 'string' ? params.id : '';
   const page = parsePositiveInt(searchParams.get('page'));
   const songId = searchParams.get('songId') ?? '';
+  const { t, isBrainrotMode } = useTerms();
 
   const { data, isLoading, error } = useQuery<any>({
     queryKey: ['playlist', id],
@@ -126,11 +128,26 @@ function PlaylistPageContent() {
   }
 
   if (error) {
-    return <div className="text-red-500">Could not load this playlist.</div>;
+    return (
+      <div className="text-rose-500 font-semibold p-8 text-center bg-zinc-900/40 rounded-lg border border-zinc-800">
+        {t('playlistError')}
+      </div>
+    );
   }
 
   if (songs.length === 0) {
-    return <div className="text-zinc-400">No songs found for this playlist.</div>;
+    return (
+      <div className="flex flex-col items-center justify-center h-[50vh] space-y-4">
+        <ListMusic size={64} className="text-zinc-600 animate-pulse text-emerald-500" />
+        <h2 className="text-2xl font-extrabold text-white">
+          {isBrainrotMode ? "Zero Aura 💀" : "Empty Playlist"}
+        </h2>
+        <p className="text-zinc-500">{t('playlistEmpty')}</p>
+        <Link href="/search" className="bg-zinc-800 hover:bg-zinc-700 hover:text-white text-zinc-300 font-bold px-6 py-2 rounded-full transition">
+          {isBrainrotMode ? "Seek Rizz" : "Find Songs"}
+        </Link>
+      </div>
+    );
   }
 
   const playlistTitle =
@@ -141,8 +158,10 @@ function PlaylistPageContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">{playlistTitle}</h1>
-        <p className="text-zinc-400 text-sm mt-1">{songs.length} songs</p>
+        <h1 className="text-3xl font-extrabold text-white">{playlistTitle}</h1>
+        <p className="text-zinc-400 text-sm mt-1">
+          {songs.length} {isBrainrotMode ? "premium bangers in this cook-up" : `${songs.length === 1 ? 'song' : 'songs'}`}
+        </p>
       </div>
       <div className="rounded-lg border border-zinc-800 overflow-hidden">
         {pageSongs.map((song, index) => {
@@ -161,7 +180,7 @@ function PlaylistPageContent() {
                 }
               }}
               className={`w-full flex items-center gap-4 px-4 py-3 text-left border-b last:border-b-0 border-zinc-800 hover:bg-zinc-800/60 transition cursor-pointer ${
-                active ? 'bg-zinc-800 ring-1 ring-green-500/70' : 'bg-zinc-900/40'
+                active ? 'bg-zinc-800 ring-1 ring-emerald-500/50' : 'bg-zinc-900/40'
               }`}
             >
               <span className="w-8 text-zinc-500 text-sm">{rowIndex}</span>

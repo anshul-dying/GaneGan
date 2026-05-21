@@ -182,6 +182,19 @@ export const getPlaylistById = async (req: AuthRequest, res: Response) => {
 export const addSongToPlaylist = async (req: AuthRequest, res: Response) => {
   try {
     const { playlistId, saavnId }: AddSongToPlaylistInput = req.body;
+    const userId = req.userId!;
+
+    const playlist = await prisma.playlist.findUnique({
+      where: { id: playlistId },
+    });
+
+    if (!playlist) {
+      return res.status(404).json({ message: 'Playlist not found' });
+    }
+
+    if (playlist.userId !== userId) {
+      return res.status(403).json({ message: 'Not authorized to add songs to this playlist' });
+    }
     
     const playlistSong = await prisma.playlistSong.create({
       data: { playlistId, saavnId },

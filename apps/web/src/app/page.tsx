@@ -5,30 +5,45 @@ import { api } from '@/lib/api';
 import SongCard from '@/components/SongCard';
 import { Song } from '@/store/usePlayerStore';
 import { SkeletonGrid } from '@/components/Skeleton';
+import { useTerms } from '@/hooks/useTerms';
 
 export default function Home() {
-  const { data: trendingSongs, isLoading, error } = useQuery<Song[]>({
+  const { t, isBrainrotMode } = useTerms();
+
+  const { data: trendingSongs, isLoading: isTrendingLoading, error: trendingError } = useQuery<Song[]>({
     queryKey: ['trending'],
     queryFn: api.getTrending,
   });
 
+  const { data: latestSongs, isLoading: isLatestLoading, error: latestError } = useQuery<Song[]>({
+    queryKey: ['latest'],
+    queryFn: () => api.getHomePageData(),
+  });
+
+  const isLoading = isTrendingLoading || isLatestLoading;
+  const error = trendingError || latestError;
+
   if (isLoading) {
     return (
       <div className="flex flex-col space-y-6">
-        <h1 className="text-3xl font-bold">Good morning</h1>
+        <h1 className="text-3xl font-extrabold text-white">{t('homeGreeting')}</h1>
         <SkeletonGrid count={10} />
       </div>
     );
   }
 
   if (error) {
-    return <div className="text-red-500">Error loading songs. Please try again later.</div>;
+    return (
+      <div className="text-rose-500 font-semibold">
+        {isBrainrotMode ? "Error decoding the auditory database. Please sync again later." : "Failed to load music dashboard. Please try again later."}
+      </div>
+    );
   }
 
   return (
     <div className="flex flex-col space-y-8">
       <section>
-        <h1 className="text-3xl font-bold mb-6">Trending Now</h1>
+        <h1 className="text-3xl font-extrabold mb-6 text-white">{t('homeTrending')}</h1>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
           {trendingSongs?.map((song, index) => (
             <SongCard 
@@ -42,14 +57,14 @@ export default function Home() {
       </section>
 
       <section>
-        <h2 className="text-2xl font-bold mb-6">Latest Hits</h2>
+        <h2 className="text-2xl font-extrabold mb-6 text-white">{t('homeLatest')}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-          {trendingSongs?.slice().reverse().map((song, index) => (
+          {latestSongs?.map((song, index) => (
             <SongCard 
               key={`${song.id}-latest`} 
               song={song} 
-              songs={trendingSongs} 
-              index={trendingSongs.length - 1 - index} 
+              songs={latestSongs} 
+              index={index} 
             />
           ))}
         </div>

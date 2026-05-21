@@ -1,14 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
+import { usePlayerStore } from '@/store/usePlayerStore';
+import { useTerms } from '@/hooks/useTerms';
 import { api } from '@/lib/api';
 import { useRouter } from 'next/navigation';
-import { User, Lock, Trash2, AlertTriangle } from 'lucide-react';
+import { User, Lock, Trash2, AlertTriangle, Sparkles } from 'lucide-react';
 import { UpdateProfileSchema, UpdatePasswordSchema } from '@repo/contracts';
 
 export default function SettingsPage() {
   const { user, updateUser, logout } = useAuthStore();
+  const { isBrainrotMode, toggleBrainrotMode } = usePlayerStore();
+  const { t } = useTerms();
   const router = useRouter();
   
   const [name, setName] = useState(user?.name || '');
@@ -24,8 +28,13 @@ export default function SettingsPage() {
   
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
+  useEffect(() => {
+    if (!user) {
+      router.push('/login');
+    }
+  }, [user, router]);
+
   if (!user) {
-    router.push('/login');
     return null;
   }
 
@@ -96,13 +105,49 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-10 pb-20">
-      <h1 className="text-3xl font-bold">Settings</h1>
+      <h1 className="text-3xl font-bold">{t('navSettings')}</h1>
 
       {message && (
         <div className={`p-4 rounded-md ${message.type === 'success' ? 'bg-green-500/10 text-green-500 border border-green-500/50' : 'bg-red-500/10 text-red-500 border border-red-500/50'}`}>
           {message.text}
         </div>
       )}
+
+      {/* App Preferences Section */}
+      <section className="bg-zinc-900/40 border border-zinc-800 rounded-lg overflow-hidden backdrop-blur-md">
+        <div className="p-6 border-b border-zinc-800 flex items-center gap-3">
+          <Sparkles className="text-green-500 animate-pulse" />
+          <h2 className="text-xl font-semibold">App Preferences</h2>
+        </div>
+        <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="space-y-1">
+            <h3 className="text-lg font-medium text-white flex items-center gap-2">
+              Brainrot Mode (Cyber-Rizz Theme)
+              {isBrainrotMode && (
+                <span className="bg-green-500/20 text-green-400 text-xs px-2 py-0.5 rounded-full font-bold uppercase tracking-wider animate-pulse">
+                  Active
+                </span>
+              )}
+            </h3>
+            <p className="text-zinc-400 text-sm max-w-xl">
+              Enables maximum skibidi factor, renaming interface controls into futuristic, high-aura slang (e.g. "Sigma Lair", "Aura Vault", "Mew Mode"). Toggle off for standard music player terminology.
+            </p>
+          </div>
+          <button
+            onClick={toggleBrainrotMode}
+            aria-label="Toggle Brainrot Mode"
+            className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-green-500/50 ${
+              isBrainrotMode ? 'bg-green-500 shadow-[0_0_15px_rgba(34,197,94,0.5)]' : 'bg-zinc-700'
+            }`}
+          >
+            <span
+              className={`pointer-events-none inline-block h-7 w-7 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                isBrainrotMode ? 'translate-x-6' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
+      </section>
 
       {/* Profile Section */}
       <section className="bg-zinc-900/40 border border-zinc-800 rounded-lg overflow-hidden">

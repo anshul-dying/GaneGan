@@ -12,6 +12,7 @@ import { getAuthHref, getCurrentRelativeUrl } from '@/lib/authRedirect';
 import SongCard from '@/components/SongCard';
 import { Song } from '@/store/usePlayerStore';
 import { EmptyState } from '@/components/EmptyState';
+import { useTerms } from '@/hooks/useTerms';
 
 function songIdString(v: unknown): string | null {
   if (typeof v === 'string' && v.length > 0) return v;
@@ -45,38 +46,42 @@ const FILTER_TYPES: readonly LikedFilterType[] = ['all', 'available', 'missing']
 const PAGE_SIZE = 15;
 
 function UnavailableLikedCard({ saavnId, onRemove }: { saavnId: string; onRemove: () => void }) {
+  const { isBrainrotMode } = useTerms();
   return (
     <div className="group bg-zinc-900/40 border border-dashed border-zinc-600 p-4 rounded-md flex flex-col h-full min-h-[280px]">
       <div className="flex-1 flex flex-col items-center justify-center text-center space-y-2 mb-4">
-        <p className="text-zinc-500 text-sm">Not in catalog</p>
+        <p className="text-zinc-500 text-sm">{isBrainrotMode ? "Banished to Ohio 💀" : "Not in catalog"}</p>
         <p className="text-zinc-400 text-xs font-mono break-all px-1" title={saavnId}>
           {saavnId}
         </p>
-        <p className="text-zinc-500 text-xs">The API no longer returns this id. You can remove the like.</p>
+        <p className="text-zinc-500 text-xs">
+          {isBrainrotMode ? "The database no longer streams this. Yeet it from likes." : "The API no longer returns this id. You can remove the like."}
+        </p>
       </div>
       <button
         type="button"
         onClick={onRemove}
-        className="w-full flex items-center justify-center gap-2 py-2 rounded-md bg-zinc-800 text-zinc-300 hover:bg-red-900/30 hover:text-red-400 text-sm font-medium transition"
+        className="w-full flex items-center justify-center gap-2 py-2 rounded-md bg-zinc-800 text-zinc-300 hover:bg-red-900/30 hover:text-red-400 text-sm font-medium transition cursor-pointer"
       >
         <Trash2 size={16} />
-        Remove
+        {isBrainrotMode ? "Yeet" : "Remove"}
       </button>
     </div>
   );
 }
 
 function GuestPrompt({ loginHref }: { loginHref: string }) {
+  const { t } = useTerms();
   return (
     <div className="flex flex-col items-center justify-center h-[60vh] space-y-6">
-      <Heart size={64} className="text-zinc-600" />
-      <h1 className="text-3xl font-bold">Liked songs</h1>
-      <p className="text-zinc-400">Log in to see songs you have liked.</p>
+      <Heart size={64} className="text-rose-500 animate-pulse" />
+      <h1 className="text-3xl font-extrabold text-white">{t('likedGuestTitle')}</h1>
+      <p className="text-zinc-400">{t('likedGuestDesc')}</p>
       <Link
         href={loginHref}
-        className="bg-white text-black font-bold px-8 py-3 rounded-full hover:scale-105 transition"
+        className="bg-gradient-to-r from-rose-600 to-pink-500 text-white font-bold px-8 py-3 rounded-full hover:scale-105 transition shadow-lg shadow-pink-500/20"
       >
-        Log in
+        {t('likedGuestBtn')}
       </Link>
     </div>
   );
@@ -94,6 +99,7 @@ function LikedSongsContent() {
   const sort = parseEnumParam(searchParams.get('sort'), SORT_FIELDS, 'added');
   const order = parseEnumParam(searchParams.get('order'), SORT_ORDERS, 'desc');
   const type = parseEnumParam(searchParams.get('type'), FILTER_TYPES, 'all');
+  const { t, isBrainrotMode } = useTerms();
 
   useEffect(() => {
     let cancelled = false;
@@ -190,7 +196,7 @@ function LikedSongsContent() {
   if (loading) {
     return (
       <div className="flex flex-col space-y-6">
-        <h1 className="text-3xl font-bold">Liked songs</h1>
+        <h1 className="text-3xl font-extrabold text-white">{t('likedTitle')}</h1>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
           {[...Array(8)].map((_, i) => (
             <div key={i} className="bg-zinc-900/40 p-4 rounded-md animate-pulse">
@@ -207,12 +213,12 @@ function LikedSongsContent() {
   if (likedSongIds.length === 0) {
     return (
       <div className="flex flex-col space-y-6">
-        <h1 className="text-3xl font-bold">Liked songs</h1>
+        <h1 className="text-3xl font-extrabold text-white">{t('likedTitle')}</h1>
         <EmptyState 
           icon={Heart}
-          title="No liked songs"
-          description="You haven't liked any songs yet. Start exploring and heart your favorites!"
-          actionLabel="Search for music"
+          title={t('likedEmptyTitle')}
+          description={t('likedEmptyDesc')}
+          actionLabel={t('likedEmptyBtn')}
           actionHref="/search"
         />
       </div>
@@ -222,52 +228,51 @@ function LikedSongsContent() {
   return (
     <div className="flex flex-col space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Liked songs</h1>
+        <h1 className="text-3xl font-extrabold text-white">{t('likedTitle')}</h1>
         <p className="text-zinc-400 text-sm mt-1">
-          {queueSongs.length} playing from catalog
-          {missingCount > 0 ? ` · ${missingCount} not found (stale or removed on Saavn)` : ''}
+          {queueSongs.length} {isBrainrotMode ? "pure tracks synced from the digital web" : `${queueSongs.length === 1 ? 'song' : 'songs'} liked`}{missingCount > 0 ? ` · ${missingCount} ${isBrainrotMode ? "banished to Ohio (stale or removed)" : "unavailable"}` : isBrainrotMode ? ' · maximum aura verified' : ''}
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-800 bg-zinc-900/40 p-3">
         <label className="flex flex-col gap-1 text-xs text-zinc-400">
-          Type
+          {isBrainrotMode ? "Vibe Filters" : "Filters"}
           <select
             value={type}
             onChange={(e) => updateUrl({ type: e.target.value, page: null })}
             className="bg-zinc-800 text-white rounded-md px-2 py-2 text-sm"
           >
-            <option value="all">All</option>
-            <option value="available">Available</option>
-            <option value="missing">Missing</option>
+            <option value="all">{t('filterAll')} 🌌</option>
+            <option value="available">{t('libraryLiked')} 🔥</option>
+            <option value="missing">{isBrainrotMode ? "Ohio Missing 💀" : "Unavailable 💀"}</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs text-zinc-400">
-          Sort
+          {isBrainrotMode ? "Rizz Order" : "Sort By"}
           <select
             value={sort}
             onChange={(e) => updateUrl({ sort: e.target.value, page: null })}
             className="bg-zinc-800 text-white rounded-md px-2 py-2 text-sm"
           >
-            <option value="added">Added</option>
-            <option value="title">Title</option>
-            <option value="artist">Artist</option>
+            <option value="added">{isBrainrotMode ? "Rising Aura 📈" : "Date Added 📈"}</option>
+            <option value="title">{isBrainrotMode ? "Vibe Name 📝" : "Title 📝"}</option>
+            <option value="artist">{isBrainrotMode ? "Cooker 🐐" : "Artist 🐐"}</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs text-zinc-400">
-          Order
+          {isBrainrotMode ? "Aura Vibe" : "Order"}
           <select
             value={order}
             onChange={(e) => updateUrl({ order: e.target.value, page: null })}
             className="bg-zinc-800 text-white rounded-md px-2 py-2 text-sm"
           >
-            <option value="desc">Descending</option>
-            <option value="asc">Ascending</option>
+            <option value="desc">{t('orderDesc')} 📉</option>
+            <option value="asc">{t('orderAsc')} 📈</option>
           </select>
         </label>
       </div>
       {sortedEntries.length === 0 && (
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-8 text-center text-zinc-400">
-          No liked songs match this filter.
+          {isBrainrotMode ? "Zero Aura in search. No liked songs match this vibe." : "No liked songs match your filters."}
         </div>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">

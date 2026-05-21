@@ -3,6 +3,7 @@
 import React from 'react';
 import { usePlayerStore, Song } from '@/store/usePlayerStore';
 import { X, Play, Trash2, ListMusic } from 'lucide-react';
+import { useTerms } from '@/hooks/useTerms';
 import Image from 'next/image';
 
 interface QueueProps {
@@ -11,28 +12,29 @@ interface QueueProps {
 
 export const Queue = ({ onClose }: QueueProps) => {
   const { queue, currentIndex, setQueue, removeFromQueue, clearQueue } = usePlayerStore();
+  const { t, isBrainrotMode } = useTerms();
 
   const handlePlayFromQueue = (index: number) => {
     setQueue(queue, index);
   };
 
   return (
-    <div className="flex flex-col h-full bg-zinc-900 border-l border-zinc-800 w-80 shadow-2xl">
-      <div className="p-4 border-b border-zinc-800 flex items-center justify-between">
-        <h2 className="font-bold text-lg flex items-center gap-2">
-          <ListMusic size={20} />
-          Queue
+    <div className="flex flex-col h-full bg-zinc-950 border-l border-zinc-900 w-full sm:w-80 shadow-2xl">
+      <div className="p-4 border-b border-zinc-900 flex items-center justify-between">
+        <h2 className="font-bold text-lg flex items-center gap-2 text-white">
+          <ListMusic size={20} className="text-emerald-400" />
+          {t('queueTitle')}
         </h2>
         <div className="flex items-center gap-2">
           <button 
             onClick={clearQueue}
-            className="text-xs text-zinc-400 hover:text-white transition"
+            className="text-xs text-zinc-400 hover:text-rose-400 hover:font-semibold transition cursor-pointer"
           >
-            Clear
+            {t('queueClear')}
           </button>
           <button 
             onClick={onClose}
-            className="p-1 hover:bg-zinc-800 rounded-full transition"
+            className="p-1 hover:bg-zinc-800 rounded-full transition cursor-pointer"
           >
             <X size={20} />
           </button>
@@ -42,8 +44,11 @@ export const Queue = ({ onClose }: QueueProps) => {
       <div className="flex-1 overflow-y-auto">
         {queue.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full p-8 text-center text-zinc-500">
-            <ListMusic size={48} className="mb-4 opacity-20" />
-            <p>Your queue is empty</p>
+            <ListMusic size={48} className="mb-4 opacity-20 text-emerald-500" />
+            <p className="font-medium">{t('queueEmpty')}</p>
+            <p className="text-xs text-zinc-600 mt-1">
+              {isBrainrotMode ? "Queue some heat in the Sigma Vault!" : "Add tracks from the home dashboard or search vault."}
+            </p>
           </div>
         ) : (
           <div className="p-2 space-y-1">
@@ -54,7 +59,7 @@ export const Queue = ({ onClose }: QueueProps) => {
               return (
                 <div 
                   key={`${song.id}-${index}`}
-                  className={`group flex items-center gap-3 p-2 rounded-md hover:bg-zinc-800/50 transition relative ${isCurrent ? 'bg-zinc-800/80 ring-1 ring-green-500/50' : ''}`}
+                  className={`group flex items-center gap-3 p-2 rounded-md hover:bg-zinc-900/50 transition relative ${isCurrent ? 'bg-zinc-900/80 ring-1 ring-emerald-500/50' : ''}`}
                 >
                   <div className="relative w-10 h-10 flex-shrink-0 bg-zinc-800 rounded overflow-hidden">
                     {imageUrl && !imageUrl.includes('jiosaavn.com/_i/') ? (
@@ -72,14 +77,14 @@ export const Queue = ({ onClose }: QueueProps) => {
                     )}
                     <button 
                       onClick={() => handlePlayFromQueue(index)}
-                      className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
+                      className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition cursor-pointer"
                     >
                       <Play size={16} fill="white" className="text-white" />
                     </button>
                   </div>
                   
                   <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium truncate ${isCurrent ? 'text-green-500' : 'text-white'}`}>
+                    <p className={`text-sm font-medium truncate ${isCurrent ? 'text-emerald-400 font-bold' : 'text-white'}`}>
                       {song.name}
                     </p>
                     <p className="text-xs text-zinc-400 truncate">
@@ -89,8 +94,8 @@ export const Queue = ({ onClose }: QueueProps) => {
 
                   <button 
                     onClick={() => removeFromQueue(index)}
-                    className="opacity-0 group-hover:opacity-100 p-1.5 hover:text-red-500 transition text-zinc-400"
-                    title="Remove from queue"
+                    className="opacity-0 group-hover:opacity-100 p-1.5 hover:text-rose-500 transition text-zinc-400 cursor-pointer"
+                    title={t('queueRemove')}
                   >
                     <Trash2 size={14} />
                   </button>

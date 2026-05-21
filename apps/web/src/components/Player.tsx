@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Play, Pause, SkipBack, SkipForward, Repeat, Shuffle, Volume2, Maximize2, ListMusic, Heart } from 'lucide-react';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { Play, Pause, SkipBack, SkipForward, Repeat, Shuffle, Volume2, Volume1, VolumeX, Maximize2, ListMusic, Heart } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
+import { useTerms } from '@/hooks/useTerms';
 import { isLikeableSaavnSong } from '@/lib/songGuards';
 import { cn } from '@/lib/utils';
 
@@ -13,31 +14,188 @@ const Player = () => {
   const { 
     currentSong, isPlaying, togglePlay, volume, next, previous, 
     setVolume, setIsPlaying, shuffle, toggleShuffle, repeat, 
-    cycleRepeat, toggleQueue, showQueue 
+    cycleRepeat, toggleQueue, showQueue, isMuted, toggleMute 
   } = usePlayerStore();
   const { toggleLike, isLiked, fetchLikedSongs } = useLibraryStore();
+  const { t, isBrainrotMode } = useTerms();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [isDraggingProgress, setIsDraggingProgress] = useState(false);
+  const [isDraggingVolume, setIsDraggingVolume] = useState(false);
+
+  useEffect(() => {
+    const handleGlobalMouseUp = () => {
+      setIsDraggingProgress(false);
+      setIsDraggingVolume(false);
+    };
+    window.addEventListener('mouseup', handleGlobalMouseUp);
+    window.addEventListener('touchend', handleGlobalMouseUp);
+    return () => {
+      window.removeEventListener('mouseup', handleGlobalMouseUp);
+      window.removeEventListener('touchend', handleGlobalMouseUp);
+    };
+  }, []);
+
+  const getVolumeIcon = () => {
+    if (isMuted || volume === 0) {
+      return <VolumeX size={20} className="text-zinc-400 hover:text-white cursor-pointer flex-shrink-0" />;
+    }
+    if (volume < 0.5) {
+      return <Volume1 size={20} className="text-zinc-400 hover:text-white cursor-pointer flex-shrink-0" />;
+    }
+    return <Volume2 size={20} className="text-zinc-400 hover:text-white cursor-pointer flex-shrink-0" />;
+  };
 
   const isAutoplayBlocked = (err: unknown) => err instanceof Error && err.name === 'NotAllowedError';
+
+  // Smooth linear faders
+  const handleTogglePlay = useCallback(async () => {
+    if (!audioRef.current) {
+      togglePlay();
+      return;
+    }
+
+    if (isPlaying) {
+      // Fade out
+      const startVolume = audioRef.current.volume;
+      const steps = 10;
+      const durationTime = 200; // ms
+      const intervalTime = durationTime / steps;
+      
+      for (let i = 0; i <= steps; i++) {
+        if (!audioRef.current) break;
+        audioRef.current.volume = startVolume * (1 - i / steps);
+        await new Promise(r => setTimeout(r, intervalTime));
+      }
+      togglePlay();
+    } else {
+      audioRef.current.volume = 0;
+      togglePlay();
+    }
+  }, [isPlaying, togglePlay]);
+
+  const handleNext = useCallback(async () => {
+    if (audioRef.current && isPlaying) {
+      // Fade out current song first
+      const startVolume = audioRef.current.volume;
+      const steps = 10;
+      const durationTime = 200; // ms
+      const intervalTime = durationTime / steps;
+      
+      for (let i = 0; i <= steps; i++) {
+        if (!audioRef.current) break;
+        audioRef.current.volume = startVolume * (1 - i / steps);
+        await new Promise(r => setTimeout(r, intervalTime));
+      }
+    }
+    next();
+  }, [isPlaying, next]);
+
+  const handlePrevious = useCallback(async () => {
+    if (audioRef.current && isPlaying) {
+      // Fade out current song first
+      const startVolume = audioRef.current.volume;
+      const steps = 10;
+      const durationTime = 200; // ms
+      const intervalTime = durationTime / steps;
+      
+      for (let i = 0; i <= steps; i++) {
+        if (!audioRef.current) break;
+        audioRef.current.volume = startVolume * (1 - i / steps);
+        await new Promise(r => setTimeout(r, intervalTime));
+      }
+    }
+    previous();
+  }, [isPlaying, previous]);
 
   useEffect(() => {
     void fetchLikedSongs();
   }, [fetchLikedSongs]);
 
   useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const activeEl = document.activeElement;
+      if (
+        activeEl &&
+        (activeEl.tagName === 'INPUT' ||
+          activeEl.tagName === 'TEXTAREA' ||
+          activeEl.hasAttribute('contenteditable'))
+      ) {
+        return;
+      }
+
+      switch (e.key) {
+        case ' ': // Space: play / pause
+          e.preventDefault();
+          void handleTogglePlay();
+          break;
+        case 'ArrowLeft': // Seek backward 10s
+          if (audioRef.current) {
+            e.preventDefault();
+            audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 10);
+            setProgress(audioRef.current.currentTime);
+          }
+          break;
+        case 'ArrowRight': // Seek forward 10s
+          if (audioRef.current) {
+            e.preventDefault();
+            audioRef.current.currentTime = Math.min(duration, audioRef.current.currentTime + 10);
+            setProgress(audioRef.current.currentTime);
+          }
+          break;
+        case 'ArrowUp': // Volume up 10%
+          e.preventDefault();
+          setVolume(Math.min(1, volume + 0.1));
+          break;
+        case 'ArrowDown': // Volume down 10%
+          e.preventDefault();
+          setVolume(Math.max(0, volume - 0.1));
+          break;
+        case 'm':
+        case 'M': // Toggle mute
+          e.preventDefault();
+          toggleMute();
+          break;
+        default:
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [handleTogglePlay, volume, toggleMute, setVolume, duration]);
+
+  useEffect(() => {
+    let active = true;
     const playAudio = async () => {
       if (!audioRef.current) return;
       
       try {
         if (isPlaying) {
+          audioRef.current.volume = 0;
           const playPromise = audioRef.current.play();
           if (playPromise !== undefined) {
             await playPromise;
           }
+          
+          // Fade in
+          const steps = 10;
+          const durationTime = 200; // ms
+          const intervalTime = durationTime / steps;
+          for (let i = 0; i <= steps; i++) {
+            if (!active || !audioRef.current) break;
+            audioRef.current.volume = volume * (i / steps);
+            await new Promise(r => setTimeout(r, intervalTime));
+          }
+          if (active && audioRef.current) {
+            audioRef.current.volume = volume;
+          }
         } else {
           audioRef.current.pause();
+          audioRef.current.volume = volume;
         }
       } catch (err) {
         if (isAutoplayBlocked(err)) {
@@ -51,13 +209,31 @@ const Player = () => {
     };
 
     playAudio();
-  }, [isPlaying, setIsPlaying]);
+    return () => {
+      active = false;
+    };
+  }, [isPlaying, setIsPlaying, volume]);
 
   useEffect(() => {
+    let active = true;
     if (audioRef.current && currentSong) {
       audioRef.current.load();
       if (isPlaying) {
-        audioRef.current.play().catch((err) => {
+        audioRef.current.volume = 0;
+        audioRef.current.play().then(async () => {
+          // Fade in
+          const steps = 10;
+          const durationTime = 200; // ms
+          const intervalTime = durationTime / steps;
+          for (let i = 0; i <= steps; i++) {
+            if (!active || !audioRef.current) break;
+            audioRef.current.volume = volume * (i / steps);
+            await new Promise(r => setTimeout(r, intervalTime));
+          }
+          if (active && audioRef.current) {
+            audioRef.current.volume = volume;
+          }
+        }).catch((err) => {
           if (isAutoplayBlocked(err)) {
             setIsPlaying(false);
             return;
@@ -66,7 +242,10 @@ const Player = () => {
         });
       }
     }
-  }, [currentSong, isPlaying, setIsPlaying]);
+    return () => {
+      active = false;
+    };
+  }, [currentSong, isPlaying, setIsPlaying, volume]);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -194,35 +373,52 @@ const Player = () => {
           </div>
         </div>
         {canLike ? (
-          <Heart
-            size={18}
-            className={cn(
-              "cursor-pointer transition flex-shrink-0",
-              isLiked(currentSong.id) ? "text-green-500 fill-green-500" : "text-zinc-400 hover:text-white"
-            )}
+          <button
             onClick={() => toggleLike(currentSong.id)}
-            aria-label="Save to liked songs"
-          />
+            aria-label={isBrainrotMode ? "Rizz up this track (+1000 Aura)" : "Like this track"}
+            title={isLiked(currentSong.id) ? t('playerLikeActive') : t('playerLikeInactive')}
+            className="focus:outline-none flex-shrink-0"
+          >
+            <Heart
+              size={18}
+              className={cn(
+                "cursor-pointer transition",
+                isLiked(currentSong.id) ? "text-rose-500 fill-rose-500 hover:scale-110" : "text-zinc-400 hover:text-white"
+              )}
+            />
+          </button>
         ) : (
-          <span className="w-[18px] flex-shrink-0" title="Likes are for songs only" aria-hidden />
+          <span className="w-[18px] flex-shrink-0" title="Aura likes are for songs only" aria-hidden />
         )}
       </div>
 
       {/* Playback Controls */}
       <div className="flex flex-col items-center max-w-[40%] w-full space-y-1">
         <div className="flex items-center space-x-6">
-          <Shuffle 
-            size={20} 
-            className={cn(
-              "cursor-pointer transition",
-              shuffle ? "text-green-500" : "text-zinc-400 hover:text-white"
-            )}
+          <button
             onClick={toggleShuffle}
-          />
-          <SkipBack size={24} onClick={previous} className="text-zinc-400 hover:text-white cursor-pointer transition" />
+            title={isBrainrotMode ? "Ohio Mode (Shuffle)" : "Shuffle"}
+            className="focus:outline-none flex items-center justify-center"
+          >
+            <Shuffle 
+              size={20} 
+              className={cn(
+                "cursor-pointer transition",
+                shuffle ? "text-emerald-400" : "text-zinc-400 hover:text-white"
+              )}
+            />
+          </button>
+          <button
+            onClick={handlePrevious}
+            title="Previous"
+            className="text-zinc-400 hover:text-white cursor-pointer transition focus:outline-none"
+          >
+            <SkipBack size={24} />
+          </button>
           <button 
-            onClick={togglePlay}
-            className="bg-white rounded-full p-2 hover:scale-105 transition active:scale-95"
+            onClick={handleTogglePlay}
+            className="bg-white rounded-full p-2 hover:scale-105 transition active:scale-95 cursor-pointer focus:outline-none"
+            title={isPlaying ? "Pause" : "Play"}
           >
             {isPlaying ? (
               <Pause size={24} fill="black" className="text-black" />
@@ -230,18 +426,29 @@ const Player = () => {
               <Play size={24} fill="black" className="text-black ml-1" />
             )}
           </button>
-          <SkipForward size={24} onClick={next} className="text-zinc-400 hover:text-white cursor-pointer transition" />
-          <Repeat 
-            size={20} 
-            className={cn(
-              "cursor-pointer transition",
-              repeat !== 'off' ? "text-green-500" : "text-zinc-400 hover:text-white"
-            )}
+          <button
+            onClick={handleNext}
+            title="Next"
+            className="text-zinc-400 hover:text-white cursor-pointer transition focus:outline-none"
+          >
+            <SkipForward size={24} />
+          </button>
+          <button
             onClick={cycleRepeat}
-          />
-          {repeat === 'one' && (
-            <span className="absolute text-xs font-bold text-green-500 pointer-events-none">1</span>
-          )}
+            title={isBrainrotMode ? "Mew Mode (Repeat)" : "Repeat"}
+            className="focus:outline-none flex items-center justify-center relative"
+          >
+            <Repeat 
+              size={20} 
+              className={cn(
+                "cursor-pointer transition",
+                repeat !== 'off' ? "text-emerald-400" : "text-zinc-400 hover:text-white"
+              )}
+            />
+            {repeat === 'one' && (
+              <span className="absolute text-[10px] font-bold text-emerald-400 pointer-events-none translate-y-3">1</span>
+            )}
+          </button>
         </div>
         
         <div className="flex items-center space-x-2 w-full group">
@@ -253,9 +460,22 @@ const Player = () => {
               max={duration || 0}
               value={progress}
               onChange={handleProgressChange}
-              className="absolute w-full h-1 bg-zinc-600 rounded-full appearance-none cursor-pointer accent-white hover:accent-green-500 z-10 opacity-0 group-hover:opacity-100"
+              onMouseDown={() => setIsDraggingProgress(true)}
+              onMouseUp={() => setIsDraggingProgress(false)}
+              onTouchStart={() => setIsDraggingProgress(true)}
+              onTouchEnd={() => setIsDraggingProgress(false)}
+              className={cn(
+                "absolute w-full h-1 bg-zinc-600 rounded-full appearance-none cursor-pointer accent-white hover:accent-emerald-400 z-10 transition-opacity duration-150",
+                isDraggingProgress ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+              )}
             />
-            <div className="absolute left-0 top-0 h-full bg-white group-hover:bg-green-500 rounded-full pointer-events-none" style={{ width: `${progressPercent}%` }} />
+            <div 
+              className={cn(
+                "absolute left-0 top-0 h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full pointer-events-none",
+                isDraggingProgress ? "from-emerald-400 to-cyan-400" : "group-hover:from-emerald-400 group-hover:to-cyan-400"
+              )} 
+              style={{ width: `${progressPercent}%` }} 
+            />
             <div className="w-full h-full bg-zinc-600 rounded-full" />
           </div>
           <span className="text-[10px] text-zinc-400 min-w-[35px]">{formatTime(duration)}</span>
@@ -263,18 +483,29 @@ const Player = () => {
       </div>
 
       {/* Volume & Other Controls */}
-      <div className="flex items-center justify-end w-1/3 space-x-3">
-        <ListMusic 
-          size={20} 
+      <div className="flex items-center justify-end w-1/3 space-x-2 sm:space-x-3">
+        <button
           onClick={toggleQueue}
-          className={cn(
-            "cursor-pointer transition",
-            showQueue ? "text-green-500" : "text-zinc-400 hover:text-white"
-          )} 
-        />
-        <div className="flex items-center space-x-2 w-32 group">
-          <Volume2 size={20} className="text-zinc-400 hover:text-white cursor-pointer flex-shrink-0" />
-          <div className="relative flex-1 h-1 flex items-center">
+          title={isBrainrotMode ? "Rizzler's Lineup (Queue)" : "Queue"}
+          className="focus:outline-none flex items-center justify-center"
+        >
+          <ListMusic 
+            size={20} 
+            className={cn(
+              "cursor-pointer transition",
+              showQueue ? "text-emerald-400" : "text-zinc-400 hover:text-white"
+            )} 
+          />
+        </button>
+        <div className="flex items-center space-x-2 w-8 sm:w-32 group" title={isBrainrotMode ? "Aura Level (Volume)" : "Volume"}>
+          <button
+            onClick={toggleMute}
+            title={isMuted ? "Unmute" : "Mute"}
+            className="focus:outline-none flex items-center justify-center cursor-pointer text-zinc-400 hover:text-white transition"
+          >
+            {getVolumeIcon()}
+          </button>
+          <div className="relative flex-1 h-1 hidden sm:flex items-center">
             <input
               type="range"
               min="0"
@@ -282,13 +513,26 @@ const Player = () => {
               step="0.01"
               value={volume}
               onChange={(e) => setVolume(parseFloat(e.target.value))}
-              className="absolute w-full h-1 bg-zinc-600 rounded-full appearance-none cursor-pointer accent-white hover:accent-green-500 z-10 opacity-0 group-hover:opacity-100"
+              onMouseDown={() => setIsDraggingVolume(true)}
+              onMouseUp={() => setIsDraggingVolume(false)}
+              onTouchStart={() => setIsDraggingVolume(true)}
+              onTouchEnd={() => setIsDraggingVolume(false)}
+              className={cn(
+                "absolute w-full h-1 bg-zinc-600 rounded-full appearance-none cursor-pointer accent-white hover:accent-emerald-400 z-10 transition-opacity duration-150",
+                isDraggingVolume ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+              )}
             />
-            <div className="absolute left-0 top-0 h-full bg-white group-hover:bg-green-500 rounded-full pointer-events-none" style={{ width: `${volume * 100}%` }} />
+            <div 
+              className={cn(
+                "absolute left-0 top-0 h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full pointer-events-none",
+                isDraggingVolume ? "from-emerald-400 to-cyan-400" : "group-hover:from-emerald-400 group-hover:to-cyan-400"
+              )} 
+              style={{ width: `${volume * 100}%` }} 
+            />
             <div className="w-full h-full bg-zinc-600 rounded-full" />
           </div>
         </div>
-        <Maximize2 size={18} className="text-zinc-400 hover:text-white cursor-pointer" />
+        <Maximize2 size={18} className="text-zinc-400 hover:text-white cursor-pointer hidden sm:block" />
       </div>
     </div>
   );

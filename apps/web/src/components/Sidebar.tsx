@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Home, Search, Library, PlusSquare, Heart, LogOut, User as UserIcon, Settings } from 'lucide-react';
+import { Home, Search, Library, PlusSquare, Heart, LogOut, User as UserIcon, Settings, BookOpen } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
+import { useTerms } from '@/hooks/useTerms';
 import { getAuthHref } from '@/lib/authRedirect';
 import { CreatePlaylistModal } from './CreatePlaylistModal';
 
@@ -13,6 +14,7 @@ const Sidebar = () => {
   const pathname = usePathname();
   const { user, logout } = useAuthStore();
   const { playlists, fetchPlaylists } = useLibraryStore();
+  const { t, isBrainrotMode } = useTerms();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const loginHref = getAuthHref('/login', pathname);
 
@@ -23,28 +25,34 @@ const Sidebar = () => {
   }, [user, fetchPlaylists]);
 
   return (
-    <div className="flex flex-col h-full bg-black text-gray-400 w-64 p-6 space-y-6">
+    <div className="hidden md:flex flex-col h-full bg-black text-gray-400 w-64 p-6 space-y-6 flex-shrink-0 border-r border-zinc-900">
       <div className="flex items-center space-x-2 text-white">
-        <div className="bg-white rounded-full p-1">
+        <div className="bg-gradient-to-tr from-emerald-500 to-cyan-400 rounded-full p-1 shadow-lg shadow-emerald-500/20">
           <svg className="w-6 h-6 text-black" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
           </svg>
         </div>
-        <span className="font-bold text-xl tracking-tight">MusicPlayer</span>
+        <span className="font-extrabold text-xl tracking-wider text-white">
+          {isBrainrotMode ? "AURA PLAYER 🗿" : "MUSIC PLAYER"}
+        </span>
       </div>
 
       <nav className="space-y-4">
-        <Link href="/" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/' ? 'text-white' : ''}`}>
+        <Link href="/" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/' ? 'text-emerald-400 font-bold' : ''}`}>
           <Home size={24} />
-          <span className="font-semibold text-sm">Home</span>
+          <span className="font-semibold text-sm">{t('navHome')}</span>
         </Link>
-        <Link href="/search" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/search' ? 'text-white' : ''}`}>
+        <Link href="/search" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/search' ? 'text-emerald-400 font-bold' : ''}`}>
           <Search size={24} />
-          <span className="font-semibold text-sm">Search</span>
+          <span className="font-semibold text-sm">{t('navSearch')}</span>
         </Link>
-        <Link href="/library" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/library' ? 'text-white' : ''}`}>
+        <Link href="/library" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/library' ? 'text-emerald-400 font-bold' : ''}`}>
           <Library size={24} />
-          <span className="font-semibold text-sm">Your Library</span>
+          <span className="font-semibold text-sm">{t('navLibrary')}</span>
+        </Link>
+        <Link href="/lore" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/lore' ? 'text-emerald-400 font-bold' : ''}`}>
+          <BookOpen size={24} />
+          <span className="font-semibold text-sm">{t('navLore')}</span>
         </Link>
       </nav>
 
@@ -57,16 +65,16 @@ const Sidebar = () => {
               window.location.href = loginHref;
             }
           }}
-          className="flex items-center space-x-4 hover:text-white transition-colors w-full text-left"
+          className="flex items-center space-x-4 hover:text-white transition-colors w-full text-left cursor-pointer"
         >
           <PlusSquare size={24} />
-          <span className="font-semibold text-sm">Create Playlist</span>
+          <span className="font-semibold text-sm">{t('btnCreatePlaylist')}</span>
         </button>
-        <Link href="/liked" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/liked' ? 'text-white' : ''}`}>
-          <div className="bg-gradient-to-br from-indigo-700 to-blue-300 p-1 rounded-sm">
+        <Link href="/liked" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/liked' ? 'text-rose-400 font-bold' : ''}`}>
+          <div className="bg-gradient-to-br from-rose-600 to-pink-500 p-1 rounded-sm shadow-md shadow-pink-500/20">
             <Heart size={16} fill="white" className="text-white" />
           </div>
-          <span className="font-semibold text-sm">Liked Songs</span>
+          <span className="font-semibold text-sm">{t('btnLikedSongs')}</span>
         </Link>
       </div>
 
@@ -93,34 +101,34 @@ const Sidebar = () => {
           <div className="space-y-4">
             <div className="flex flex-col space-y-3">
               <div className="flex items-center space-x-3 text-white">
-                <div className="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center">
-                  <UserIcon size={16} />
+                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-500 to-cyan-400 flex items-center justify-center shadow-md">
+                  <UserIcon size={16} className="text-black" />
                 </div>
-                <span className="text-sm font-semibold truncate">{user.name}</span>
+                <span className="text-sm font-bold truncate text-zinc-100">{user.name}</span>
               </div>
               <Link 
                 href="/settings"
-                className={`flex items-center space-x-3 hover:text-white transition-colors text-sm ${pathname === '/settings' ? 'text-white' : ''}`}
+                className={`flex items-center space-x-3 hover:text-white transition-colors text-sm ${pathname === '/settings' ? 'text-emerald-400 font-semibold' : ''}`}
               >
                 <Settings size={20} />
-                <span>Settings</span>
+                <span>{t('navSettings')}</span>
               </Link>
             </div>
             <button 
               onClick={logout}
-              className="flex items-center space-x-3 hover:text-white transition-colors text-sm w-full"
+              className="flex items-center space-x-3 hover:text-white transition-colors text-sm w-full cursor-pointer"
             >
               <LogOut size={20} />
-              <span>Log out</span>
+              <span>{t('navLogout')}</span>
             </button>
           </div>
         ) : (
           <Link 
             href={loginHref}
-            className="flex items-center space-x-3 hover:text-white transition-colors text-sm"
+            className="flex items-center space-x-3 hover:text-white transition-colors text-sm font-semibold"
           >
             <UserIcon size={20} />
-            <span>Log in / Sign up</span>
+            <span>{t('navLogin')}</span>
           </Link>
         )}
       </div>

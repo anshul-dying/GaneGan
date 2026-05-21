@@ -32,11 +32,15 @@ interface PlayerState {
   shuffle: boolean;
   repeat: 'off' | 'all' | 'one';
   showQueue: boolean;
+  isMuted: boolean;
+  previousVolume: number;
+  isBrainrotMode: boolean;
   setCurrentSong: (song: Song) => void;
   setQueue: (songs: Song[], startIndex?: number) => void;
   togglePlay: () => void;
   setIsPlaying: (isPlaying: boolean) => void;
   setVolume: (volume: number) => void;
+  toggleMute: () => void;
   next: () => void;
   previous: () => void;
   toggleShuffle: () => void;
@@ -44,6 +48,7 @@ interface PlayerState {
   removeFromQueue: (index: number) => void;
   clearQueue: () => void;
   toggleQueue: () => void;
+  toggleBrainrotMode: () => void;
 }
 
 export const usePlayerStore = create<PlayerState>()(
@@ -52,11 +57,16 @@ export const usePlayerStore = create<PlayerState>()(
       currentSong: null,
       isPlaying: false,
       volume: 0.7,
+      isMuted: false,
+      previousVolume: 0.7,
       queue: [],
       currentIndex: -1,
       shuffle: false,
       repeat: 'off',
       showQueue: false,
+      isBrainrotMode: true,
+
+      toggleBrainrotMode: () => set((state) => ({ isBrainrotMode: !state.isBrainrotMode })),
 
       removeFromQueue: (index: number) => set((state) => {
         const newQueue = [...state.queue];
@@ -97,7 +107,19 @@ export const usePlayerStore = create<PlayerState>()(
       
       setIsPlaying: (isPlaying) => set({ isPlaying }),
 
-      setVolume: (volume) => set({ volume }),
+      toggleMute: () => set((state) => {
+        if (state.isMuted) {
+          return { isMuted: false, volume: state.previousVolume };
+        } else {
+          return { isMuted: true, previousVolume: state.volume > 0 ? state.volume : 0.7, volume: 0 };
+        }
+      }),
+
+      setVolume: (volume) => set((state) => ({ 
+        volume, 
+        isMuted: volume === 0, 
+        previousVolume: volume > 0 ? volume : state.previousVolume 
+      })),
 
       toggleShuffle: () => set((state) => ({ shuffle: !state.shuffle })),
 
@@ -133,7 +155,15 @@ export const usePlayerStore = create<PlayerState>()(
     }),
     {
       name: 'player-store',
-      partialize: (state) => ({ volume: state.volume, shuffle: state.shuffle, repeat: state.repeat }),
+      partialize: (state) => ({ 
+        volume: state.volume, 
+        shuffle: state.shuffle, 
+        repeat: state.repeat,
+        isBrainrotMode: state.isBrainrotMode,
+        queue: state.queue,
+        currentIndex: state.currentIndex,
+        currentSong: state.currentSong
+      }),
     }
   )
 );

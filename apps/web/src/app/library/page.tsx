@@ -10,6 +10,7 @@ import { buildUrlWithUpdatedParams, parseEnumParam, parsePositiveInt } from '@/l
 import { getAuthHref, getCurrentRelativeUrl } from '@/lib/authRedirect';
 import { CreatePlaylistModal } from '@/components/CreatePlaylistModal';
 import { EmptyState } from '@/components/EmptyState';
+import { useTerms } from '@/hooks/useTerms';
 
 type LibrarySortField = 'title' | 'count';
 type LibraryOrder = 'asc' | 'desc';
@@ -29,16 +30,17 @@ type LibraryItem = {
 };
 
 function GuestPrompt({ loginHref }: { loginHref: string }) {
+  const { t } = useTerms();
   return (
     <div className="flex flex-col items-center justify-center h-[60vh] space-y-6">
-      <LibraryIcon size={64} className="text-zinc-600" />
-      <h1 className="text-3xl font-bold">Enjoy your Library</h1>
-      <p className="text-zinc-400">Log in to see your liked songs and playlists.</p>
+      <LibraryIcon size={64} className="text-emerald-500 animate-bounce" />
+      <h1 className="text-3xl font-extrabold text-white">{t('libraryGuestTitle')}</h1>
+      <p className="text-zinc-400">{t('libraryGuestDesc')}</p>
       <Link
         href={loginHref}
-        className="bg-white text-black font-bold px-8 py-3 rounded-full hover:scale-105 transition"
+        className="bg-white text-black font-bold px-8 py-3 rounded-full hover:scale-105 transition shadow-lg shadow-white/10"
       >
-        Log in
+        {t('libraryGuestBtn')}
       </Link>
     </div>
   );
@@ -51,6 +53,7 @@ function LibraryContent() {
   const { user } = useAuthStore();
   const { likedSongIds, playlists, fetchLikedSongs, fetchPlaylists, deletePlaylist } = useLibraryStore();
   const [isCreatingPlaylist, setIsCreatingPlaylist] = useState(false);
+  const { t, isBrainrotMode } = useTerms();
   const page = parsePositiveInt(searchParams.get('page'));
   const sort = parseEnumParam(searchParams.get('sort'), SORT_FIELDS, 'title');
   const order = parseEnumParam(searchParams.get('order'), SORT_ORDERS, 'asc');
@@ -73,7 +76,7 @@ function LibraryContent() {
     const items: LibraryItem[] = [
       {
         id: 'liked',
-        title: 'Liked Songs',
+        title: t('libraryLiked'),
         type: 'liked',
         count: likedSongIds.length,
       },
@@ -85,7 +88,7 @@ function LibraryContent() {
       })),
       {
         id: 'create-playlist',
-        title: 'Create Playlist',
+        title: t('btnCreatePlaylist'),
         type: 'playlist',
         count: 0,
         isCreating: true,
@@ -121,40 +124,40 @@ function LibraryContent() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl font-bold">Your Library</h1>
+      <h1 className="text-3xl font-extrabold text-white">{t('libraryTitle')}</h1>
       <div className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-800 bg-zinc-900/40 p-3">
         <label className="flex flex-col gap-1 text-xs text-zinc-400">
-          Type
+          {isBrainrotMode ? "Vibe Filters" : "Filters"}
           <select
             value={type}
             onChange={(e) => updateUrl({ type: e.target.value, page: null })}
             className="bg-zinc-800 text-white rounded-md px-2 py-2 text-sm"
           >
-            <option value="all">All</option>
-            <option value="liked">Liked</option>
-            <option value="playlist">Playlist</option>
+            <option value="all">{t('filterAll')} 🌌</option>
+            <option value="liked">{t('libraryLiked')} 🔥</option>
+            <option value="playlist">{t('filterPlaylists')} 🧪</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs text-zinc-400">
-          Sort
+          {isBrainrotMode ? "Rizz Order" : "Sort By"}
           <select
             value={sort}
             onChange={(e) => updateUrl({ sort: e.target.value, page: null })}
             className="bg-zinc-800 text-white rounded-md px-2 py-2 text-sm"
           >
-            <option value="title">Title</option>
-            <option value="count">Count</option>
+            <option value="title">{t('sortName')}</option>
+            <option value="count">{t('sortCount')}</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs text-zinc-400">
-          Order
+          {isBrainrotMode ? "Aura Vibe" : "Order"}
           <select
             value={order}
             onChange={(e) => updateUrl({ order: e.target.value, page: null })}
             className="bg-zinc-800 text-white rounded-md px-2 py-2 text-sm"
           >
-            <option value="asc">Ascending</option>
-            <option value="desc">Descending</option>
+            <option value="asc">{t('orderAsc')} 📈</option>
+            <option value="desc">{t('orderDesc')} 📉</option>
           </select>
         </label>
       </div>
@@ -165,14 +168,14 @@ function LibraryContent() {
               <Link
                 key={item.id}
                 href="/liked"
-                className="bg-gradient-to-br from-indigo-700 to-indigo-400 aspect-square rounded-md p-6 flex flex-col justify-end group cursor-pointer shadow-lg hover:shadow-black/50 transition relative overflow-hidden"
+                className="bg-gradient-to-br from-rose-700 to-pink-500 aspect-square rounded-md p-6 flex flex-col justify-end group cursor-pointer shadow-lg hover:shadow-black/50 transition relative overflow-hidden"
               >
                 <div className="absolute top-4 right-4 bg-white/20 p-3 rounded-full opacity-0 group-hover:opacity-100 transition duration-300">
                   <Heart size={24} fill="white" className="text-white" />
                 </div>
-                <h2 className="text-2xl font-bold">Liked Songs</h2>
-                <p className="text-sm text-white/80">
-                  {item.count} liked song{item.count === 1 ? '' : 's'}
+                <h2 className="text-2xl font-bold">{t('libraryLiked')}</h2>
+                <p className="text-sm text-white/80 font-medium">
+                  {item.count} {isBrainrotMode ? `rizz banger${item.count === 1 ? '' : 's'}` : `song${item.count === 1 ? '' : 's'}`}
                 </p>
               </Link>
             );
@@ -181,12 +184,12 @@ function LibraryContent() {
               <div
                 key={item.id}
                 onClick={() => setIsCreatingPlaylist(true)}
-                className="bg-zinc-900 aspect-square rounded-md p-6 flex flex-col items-center justify-center space-y-4 border border-zinc-800 border-dashed hover:border-zinc-600 transition cursor-pointer group"
+                className="bg-zinc-900 aspect-square rounded-md p-6 flex flex-col items-center justify-center space-y-4 border border-zinc-800 border-dashed hover:border-emerald-500/50 transition cursor-pointer group"
               >
-                <div className="bg-zinc-800 p-4 rounded-full group-hover:bg-zinc-700 transition">
-                  <PlusCircle size={32} className="text-zinc-400 group-hover:text-white" />
+                <div className="bg-zinc-800 p-4 rounded-full group-hover:bg-emerald-500/10 transition">
+                  <PlusCircle size={32} className="text-zinc-400 group-hover:text-emerald-400" />
                 </div>
-                <span className="font-semibold text-zinc-400 group-hover:text-white">Create Playlist</span>
+                <span className="font-semibold text-zinc-400 group-hover:text-white">{t('btnCreatePlaylist')}</span>
               </div>
             );
           } else {
@@ -194,7 +197,7 @@ function LibraryContent() {
               <Link
                 key={item.id}
                 href={`/playlist/${item.id}`}
-                className="bg-gradient-to-br from-purple-700 to-purple-400 aspect-square rounded-md p-6 flex flex-col justify-end group cursor-pointer shadow-lg hover:shadow-black/50 transition relative overflow-hidden"
+                className="bg-gradient-to-br from-indigo-700 to-cyan-500 aspect-square rounded-md p-6 flex flex-col justify-end group cursor-pointer shadow-lg hover:shadow-black/50 transition relative overflow-hidden"
               >
                 <button
                   onClick={(e) => {
@@ -202,14 +205,14 @@ function LibraryContent() {
                     e.stopPropagation();
                     deletePlaylist(item.id);
                   }}
-                  className="absolute top-4 right-4 bg-white/20 p-2 rounded-full opacity-0 group-hover:opacity-100 transition duration-300 hover:bg-red-600 z-10"
-                  title="Delete playlist"
+                  className="absolute top-4 right-4 bg-white/20 p-2 rounded-full opacity-0 group-hover:opacity-100 transition duration-300 hover:bg-rose-600 z-10 cursor-pointer"
+                  title={`${t('playlistDelete')} 🗑️`}
                 >
                   <Trash2 size={16} className="text-white" />
                 </button>
                 <h2 className="text-2xl font-bold">{item.title}</h2>
-                <p className="text-sm text-white/80">
-                  {item.count} song{item.count === 1 ? '' : 's'}
+                <p className="text-sm text-white/80 font-medium">
+                  {item.count} {isBrainrotMode ? `rizz banger${item.count === 1 ? '' : 's'}` : `song${item.count === 1 ? '' : 's'}`}
                 </p>
               </Link>
             );
@@ -219,8 +222,8 @@ function LibraryContent() {
       {sortedItems.length === 0 && (
         <EmptyState 
           icon={LibraryIcon}
-          title="No items found"
-          description="We couldn't find any items matching your current filters."
+          title={t('libraryEmpty')}
+          description={isBrainrotMode ? "Try adjusting your brainwaves or manifest a new mix." : "Create a playlist or like some songs to populate your library."}
         />
       )}
       {totalPages > 1 && (

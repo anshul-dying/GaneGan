@@ -9,6 +9,7 @@ import SongCard from '@/components/SongCard';
 import SearchResultCard from '@/components/SearchResultCard';
 import { SkeletonGrid, SkeletonSection } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
+import { useTerms } from '@/hooks/useTerms';
 
 function SearchContent() {
   const router = useRouter();
@@ -17,6 +18,7 @@ function SearchContent() {
   const urlQuery = searchParams.get('q') ?? '';
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
+  const { t, isBrainrotMode } = useTerms();
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -50,6 +52,17 @@ function SearchContent() {
 
     return () => clearTimeout(timer);
   }, [pathname, query, router, searchParams]);
+
+  const handleGenreClick = (genreName: string) => {
+    const trimmed = genreName.trim();
+    setQuery(trimmed);
+    setDebouncedQuery(trimmed);
+
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.set('q', trimmed);
+    const nextUrl = `${pathname}?${nextParams.toString()}`;
+    router.replace(nextUrl);
+  };
 
   const { data: results, isLoading } = useQuery<any>({
     queryKey: ['search', debouncedQuery],
@@ -85,7 +98,7 @@ function SearchContent() {
     if (!data || data.length === 0) return null;
     return (
       <div className="space-y-4">
-        <h2 className="text-2xl font-bold">Albums</h2>
+        <h2 className="text-2xl font-extrabold text-white">{t('searchAlbums')}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
           {data.map((item: any) => (
             <SearchResultCard key={`album-${item.id}`} kind="album" item={item} />
@@ -99,7 +112,7 @@ function SearchContent() {
     if (!data || data.length === 0) return null;
     return (
       <div className="space-y-4">
-        <h2 className="text-2xl font-bold">Playlists</h2>
+        <h2 className="text-2xl font-extrabold text-white">{t('searchPlaylists')}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
           {data.map((item: any) => (
             <SearchResultCard key={`pl-${item.id}`} kind="playlist" item={item} />
@@ -113,7 +126,7 @@ function SearchContent() {
     if (!data || data.length === 0) return null;
     return (
       <div className="space-y-4">
-        <h2 className="text-2xl font-bold">Artists</h2>
+        <h2 className="text-2xl font-extrabold text-white">{t('searchArtists')}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
           {data.map((item: any) => (
             <SearchResultCard key={`ar-${item.id}`} kind="artist" item={item} />
@@ -132,15 +145,15 @@ function SearchContent() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="What do you want to listen to?"
-            className="w-full bg-zinc-800 text-white rounded-full py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-white/20 transition"
+            placeholder={t('searchPlaceholder')}
+            className="w-full bg-zinc-855 text-white rounded-full py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition border border-zinc-800"
           />
         </div>
       </div>
 
       {!debouncedQuery && (
         <div className="flex flex-col space-y-4">
-          <h2 className="text-2xl font-bold">Browse all</h2>
+          <h2 className="text-2xl font-extrabold text-white">{t('searchBrowse')}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {[
               { name: 'Pop', color: 'bg-pink-600' },
@@ -154,7 +167,7 @@ function SearchContent() {
             ].map((genre) => (
               <div 
                 key={genre.name} 
-                onClick={() => setQuery(genre.name)}
+                onClick={() => handleGenreClick(genre.name)}
                 className={`aspect-square rounded-lg p-4 font-bold text-xl cursor-pointer hover:scale-[1.02] transition active:scale-95 overflow-hidden relative ${genre.color}`}
               >
                 {genre.name}
@@ -176,7 +189,7 @@ function SearchContent() {
             </>
           ) : results ? (
             <>
-              {renderSongSection('Songs', results.songs?.results || [])}
+              {renderSongSection(t('searchSongs'), results.songs?.results || [])}
               {renderAlbumSection(results.albums?.results || [])}
               {renderPlaylistSection(results.playlists?.results || [])}
               {renderArtistSection(results.artists?.results || [])}
@@ -184,8 +197,11 @@ function SearchContent() {
           ) : (
             <EmptyState 
               icon={SearchIcon}
-              title="No results found"
-              description={`We couldn't find anything matching "${debouncedQuery}". Try searching for something else.`}
+              title={t('searchEmptyTitle')}
+              description={isBrainrotMode 
+                ? `Your query has 0 Aura. We couldn't find anything matching "${debouncedQuery}". Try seeking other brainwaves.` 
+                : `We couldn't find any results matching "${debouncedQuery}". Please check your spelling or try another search.`
+              }
             />
           )}
         </div>
