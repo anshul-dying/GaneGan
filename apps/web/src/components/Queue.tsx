@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { usePlayerStore, Song } from '@/store/usePlayerStore';
-import { X, Play, Trash2, ListMusic } from 'lucide-react';
+import { X, Play, Trash2, ListMusic, GripVertical } from 'lucide-react';
 import { useTerms } from '@/hooks/useTerms';
 import Image from 'next/image';
 
@@ -11,8 +11,36 @@ interface QueueProps {
 }
 
 export const Queue = ({ onClose }: QueueProps) => {
-  const { queue, currentIndex, setQueue, removeFromQueue, clearQueue } = usePlayerStore();
+  const { queue, currentIndex, setQueue, removeFromQueue, clearQueue, reorderQueue } = usePlayerStore();
   const { t, isBrainrotMode } = useTerms();
+
+  const [draggingIndex, setDraggingIndex] = React.useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = React.useState<number | null>(null);
+
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    setDraggingIndex(index);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragEnd = () => {
+    setDraggingIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    if (draggingIndex === null || draggingIndex === index) return;
+    setDragOverIndex(index);
+  };
+
+  const handleDrop = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    if (draggingIndex !== null && draggingIndex !== index) {
+      reorderQueue(draggingIndex, index);
+    }
+    setDraggingIndex(null);
+    setDragOverIndex(null);
+  };
 
   const handlePlayFromQueue = (index: number) => {
     setQueue(queue, index);
@@ -55,12 +83,29 @@ export const Queue = ({ onClose }: QueueProps) => {
             {queue.map((song, index) => {
               const isCurrent = index === currentIndex;
               const imageUrl = song.image?.[0] ? (song.image[song.image.length - 1]?.link || song.image[song.image.length - 1]?.url || '') : '';
+              
+              const isDragOver = dragOverIndex === index;
+              const dragOverBorder = isDragOver
+                ? (draggingIndex !== null && draggingIndex > index ? 'border-t-2 border-emerald-500' : 'border-b-2 border-emerald-500')
+                : '';
 
               return (
                 <div 
                   key={`${song.id}-${index}`}
-                  className={`group flex items-center gap-3 p-2 rounded-md hover:bg-zinc-900/50 transition relative ${isCurrent ? 'bg-zinc-900/80 ring-1 ring-emerald-500/50' : ''}`}
+                  draggable
+                  onDragStart={(e) => handleDragStart(e, index)}
+                  onDragEnd={handleDragEnd}
+                  onDragOver={(e) => handleDragOver(e, index)}
+                  onDrop={(e) => handleDrop(e, index)}
+                  className={`group flex items-center gap-2 p-2 rounded-md hover:bg-zinc-900/50 transition relative ${isCurrent ? 'bg-zinc-900/80 ring-1 ring-emerald-500/50' : ''} ${draggingIndex === index ? 'opacity-40 scale-95 border border-dashed border-zinc-700' : ''} ${dragOverBorder}`}
                 >
+                  <div 
+                    className="text-zinc-600 hover:text-zinc-400 cursor-grab active:cursor-grabbing p-0.5 flex-shrink-0 opacity-40 group-hover:opacity-100 transition"
+                    title="Drag to reorder"
+                  >
+                    <GripVertical size={14} />
+                  </div>
+
                   <div className="relative w-10 h-10 flex-shrink-0 bg-zinc-800 rounded overflow-hidden">
                     {imageUrl && !imageUrl.includes('jiosaavn.com/_i/') ? (
                       <Image 

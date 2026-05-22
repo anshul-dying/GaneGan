@@ -113,4 +113,70 @@ describe('usePlayerStore', () => {
     expect(index1).toBeGreaterThanOrEqual(0);
     expect(index1).toBeLessThan(songs.length);
   });
+
+  describe('reorderQueue', () => {
+    it('should reorder queue elements correctly', () => {
+      const songs = [
+        { ...mockSong, id: '1', name: 'Song 1' },
+        { ...mockSong, id: '2', name: 'Song 2' },
+        { ...mockSong, id: '3', name: 'Song 3' },
+      ];
+      usePlayerStore.setState({ queue: songs, currentIndex: 1, currentSong: songs[1] });
+
+      const { reorderQueue } = usePlayerStore.getState();
+      
+      // Move Song 1 (index 0) to after Song 2 (index 1)
+      reorderQueue(0, 1);
+      
+      const state = usePlayerStore.getState();
+      expect(state.queue[0].id).toBe('2');
+      expect(state.queue[1].id).toBe('1');
+      expect(state.queue[2].id).toBe('3');
+      // The current song (Song 2) was at index 1, now it should be at index 0
+      expect(state.currentIndex).toBe(0);
+      expect(state.currentSong?.id).toBe('2');
+    });
+
+    it('should adjust currentIndex when currentSong is moved', () => {
+      const songs = [
+        { ...mockSong, id: '1', name: 'Song 1' },
+        { ...mockSong, id: '2', name: 'Song 2' },
+        { ...mockSong, id: '3', name: 'Song 3' },
+      ];
+      usePlayerStore.setState({ queue: songs, currentIndex: 1, currentSong: songs[1] });
+
+      const { reorderQueue } = usePlayerStore.getState();
+      
+      // Move current song (index 1) to end (index 2)
+      reorderQueue(1, 2);
+      
+      const state = usePlayerStore.getState();
+      expect(state.queue[2].id).toBe('2');
+      expect(state.currentIndex).toBe(2);
+      expect(state.currentSong?.id).toBe('2');
+    });
+
+    it('should shift currentIndex up if item dragged from after to before currentSong', () => {
+      const songs = [
+        { ...mockSong, id: '1', name: 'Song 1' },
+        { ...mockSong, id: '2', name: 'Song 2' },
+        { ...mockSong, id: '3', name: 'Song 3' },
+      ];
+      usePlayerStore.setState({ queue: songs, currentIndex: 1, currentSong: songs[1] });
+
+      const { reorderQueue } = usePlayerStore.getState();
+      
+      // Move Song 3 (index 2) to before Song 2 (index 0)
+      reorderQueue(2, 0);
+      
+      const state = usePlayerStore.getState();
+      expect(state.queue[0].id).toBe('3');
+      expect(state.queue[1].id).toBe('1');
+      expect(state.queue[2].id).toBe('2');
+      // The current song (Song 2) was at index 1, now it should be at index 2
+      expect(state.currentIndex).toBe(2);
+      expect(state.currentSong?.id).toBe('2');
+    });
+  });
 });
+
