@@ -31,6 +31,7 @@ export default function MobileHeader() {
   // Close drawer when path changes
   useEffect(() => {
     if (isOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsOpen(false);
     }
   }, [pathname, isOpen]);
