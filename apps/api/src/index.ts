@@ -9,6 +9,7 @@ import authRoutes from './routes/auth.routes';
 import userRoutes from './routes/user.routes';
 
 const app = express();
+app.set('trust proxy', 1); // Trust first proxy (Render)
 const PORT = process.env.PORT || 5001;
 
 // Global rate limiter: 1000 requests per 15 minutes
