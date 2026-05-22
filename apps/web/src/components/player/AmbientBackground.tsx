@@ -8,6 +8,7 @@ import { ColorPalette } from '../../hooks/useColorPalette';
 interface AmbientBackgroundProps {
   palette: ColorPalette;
   audioRef: React.RefObject<HTMLAudioElement | null>;
+  isMaximized?: boolean;
 }
 
 interface Particle {
@@ -22,7 +23,11 @@ interface Particle {
   hueOffset: number;
 }
 
-export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({ palette, audioRef }) => {
+export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({ 
+  palette, 
+  audioRef,
+  isMaximized = false
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   
@@ -192,7 +197,9 @@ export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({ palette, a
   return (
     <div
       ref={containerRef}
-      className="absolute inset-0 w-full h-full overflow-hidden select-none z-0 pointer-events-none transition-colors duration-1000 ease-out"
+      className={`fixed inset-0 w-full h-full overflow-hidden select-none pointer-events-none transition-colors duration-1000 ease-out ${
+        isMaximized ? 'z-[54]' : 'z-[-1]'
+      }`}
       style={{
         backgroundColor: palette.secondary, // Force dark backdrop matching active secondary HSL
       }}

@@ -161,16 +161,13 @@ export const WaveformProgress: React.FC<WaveformProgressProps> = ({
                   className="w-full rounded-full transition-all duration-300 ease-out"
                   style={{
                     height: `${height}%`,
-                    backgroundImage: isActive
+                    background: isActive
                       ? `linear-gradient(to top, ${palette.primary} 30%, #ffffff 100%)`
-                      : 'none',
-                    backgroundColor: isActive
-                      ? 'transparent'
                       : isHovered
-                      ? 'rgba(255,255,255,0.45)'
-                      : 'rgba(255,255,255,0.12)',
+                      ? 'rgba(255, 255, 255, 0.45)'
+                      : 'rgba(255, 255, 255, 0.12)',
                     boxShadow: isActive
-                      ? `0 0 6px rgba(${palette.primaryRaw[0]}, ${palette.primaryRaw[1]}%, ${palette.primaryRaw[2]}%, 0.15)`
+                      ? `0 0 6px hsla(${palette.primaryRaw[0]}, ${palette.primaryRaw[1]}%, ${palette.primaryRaw[2]}%, 0.15)`
                       : 'none',
                     transform: isHovered && !isActive ? 'scaleY(1.15)' : 'none',
                   }}

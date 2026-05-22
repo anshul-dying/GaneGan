@@ -23,8 +23,8 @@ import {
 import { cn } from '../../lib/utils';
 import { ColorPalette } from '../../hooks/useColorPalette';
 import { getAudioFrequencyData } from '../../hooks/useAudioAnalysis';
-import { AmbientBackground } from './AmbientBackground';
 import { WaveformProgress } from './WaveformProgress';
+import { CircularVisualizer } from './CircularVisualizer';
 
 interface CinematicPlayerProps {
   currentSong: any;
@@ -164,9 +164,6 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
   return (
     <div className="fixed inset-0 w-full h-full z-[55] flex flex-col p-6 md:p-8 lg:p-12 overflow-hidden select-none text-white transition-colors duration-1000 ease-out">
-      {/* 1. Immersive Ambient Layer (Particles & Glows) */}
-      <AmbientBackground palette={palette} audioRef={audioRef} />
-
       {/* 2. Front Content Wrapper */}
       <div className="relative z-10 max-w-xl md:max-w-3xl lg:max-w-6xl xl:max-w-[1360px] w-full mx-auto flex flex-col flex-grow min-h-0">
         
@@ -211,10 +208,17 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             {/* Interactive 3D Perspective Cover Art */}
             <div className="flex-1 flex flex-col justify-center items-center py-6 min-h-0">
               <div
-                className="perspective-[1000px] cursor-pointer"
+                className="perspective-[1000px] cursor-pointer relative"
                 onMouseMove={handleMouseMove}
                 onMouseLeave={handleMouseLeave}
               >
+                {/* Circular Audio Visualizer halo behind the artwork */}
+                <CircularVisualizer
+                  audioRef={audioRef}
+                  palette={palette}
+                  isPlaying={isPlaying}
+                />
+
                 <motion.div
                   ref={cardRef}
                   style={{

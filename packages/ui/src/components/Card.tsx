@@ -13,7 +13,7 @@ export const Card = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "group bg-zinc-900/40 hover:bg-zinc-800 p-4 rounded-md transition-all duration-300 cursor-pointer relative",
+      "group bg-zinc-950/20 border border-zinc-900/45 backdrop-blur-md hover:border-zinc-800/60 hover:bg-zinc-900/35 p-5 rounded-2xl shadow-xl transition-all duration-500 ease-out hover:-translate-y-1.5 hover:shadow-2xl cursor-pointer relative overflow-hidden",
       className
     )}
     {...props}

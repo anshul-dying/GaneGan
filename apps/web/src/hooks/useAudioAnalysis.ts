@@ -16,6 +16,11 @@ export interface AudioFrequencyData {
 // Global real-time frequency data cache to avoid React re-renders
 const latestFrequencyData = new WeakMap<HTMLAudioElement, AudioFrequencyData>();
 
+export function getAudioAnalyser(audioElement: HTMLAudioElement | null): AnalyserNode | null {
+  if (!audioElement) return null;
+  return connectedAnalysers.get(audioElement) || null;
+}
+
 export function getAudioFrequencyData(audioElement: HTMLAudioElement | null): AudioFrequencyData {
   if (!audioElement) {
     return { bass: 0, mids: 0, highs: 0, intensity: 0 };
