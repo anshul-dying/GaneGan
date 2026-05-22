@@ -9,6 +9,7 @@ const terms = {
   navSettings: { brainrot: 'Looksmaxxing 🪞', normal: 'Settings' },
   navLogout: { brainrot: 'Exit Ohio 💀', normal: 'Log out' },
   navLogin: { brainrot: 'Acquire Rizz 🔑', normal: 'Log in / Sign up' },
+  navVisualizer: { brainrot: 'Aura Scope ⚡', normal: 'Visualizer' },
   btnCreatePlaylist: { brainrot: 'Spawn Sigma Mix 🧪', normal: 'Create Playlist' },
   btnLikedSongs: { brainrot: 'Gyatt Bangers 🔥', normal: 'Liked Songs' },
 

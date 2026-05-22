@@ -35,6 +35,7 @@ interface PlayerState {
   isMuted: boolean;
   previousVolume: number;
   isBrainrotMode: boolean;
+  audioElement: HTMLAudioElement | null;
   setCurrentSong: (song: Song) => void;
   setQueue: (songs: Song[], startIndex?: number) => void;
   addToQueue: (song: Song) => void;
@@ -51,6 +52,7 @@ interface PlayerState {
   clearQueue: () => void;
   toggleQueue: () => void;
   toggleBrainrotMode: () => void;
+  setAudioElement: (element: HTMLAudioElement | null) => void;
 }
 
 export const usePlayerStore = create<PlayerState>()(
@@ -67,7 +69,9 @@ export const usePlayerStore = create<PlayerState>()(
       repeat: 'off',
       showQueue: false,
       isBrainrotMode: true,
+      audioElement: null,
 
+      setAudioElement: (element) => set({ audioElement: element }),
       toggleBrainrotMode: () => set((state) => ({ isBrainrotMode: !state.isBrainrotMode })),
 
       removeFromQueue: (index: number) => set((state) => {

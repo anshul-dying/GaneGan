@@ -6,14 +6,18 @@ import { X, Play, Trash2, ListMusic, GripVertical } from 'lucide-react';
 import { useTerms } from '@/hooks/useTerms';
 import Image from 'next/image';
 import { isValidImageUrl } from '@/lib/utils';
+import { useColorPalette } from '@/hooks/useColorPalette';
 
 interface QueueProps {
   onClose: () => void;
 }
 
 export const Queue = ({ onClose }: QueueProps) => {
-  const { queue, currentIndex, setQueue, removeFromQueue, clearQueue, reorderQueue } = usePlayerStore();
+  const { queue, currentIndex, currentSong, setQueue, removeFromQueue, clearQueue, reorderQueue } = usePlayerStore();
   const { t, isBrainrotMode } = useTerms();
+  
+  const activeImageUrl = currentSong ? (currentSong.image?.[currentSong.image.length - 1]?.link || currentSong.image?.[currentSong.image.length - 1]?.url || '') : '';
+  const palette = useColorPalette(isValidImageUrl(activeImageUrl) && !activeImageUrl.includes('jiosaavn.com/_i/') ? activeImageUrl : '');
 
   const [draggingIndex, setDraggingIndex] = React.useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = React.useState<number | null>(null);
@@ -48,7 +52,7 @@ export const Queue = ({ onClose }: QueueProps) => {
   };
 
   return (
-    <div className="flex flex-col h-full bg-zinc-950 border-l border-zinc-900 w-full sm:w-80 shadow-2xl">
+    <div className="flex flex-col h-full bg-zinc-950/20 backdrop-blur-xl border-l border-zinc-900/20 w-full sm:w-80 shadow-2xl">
       <div className="p-4 border-b border-zinc-900 flex items-center justify-between">
         <h2 className="font-bold text-lg flex items-center gap-2 text-white">
           <ListMusic size={20} className="text-emerald-400" />
@@ -98,7 +102,11 @@ export const Queue = ({ onClose }: QueueProps) => {
                   onDragEnd={handleDragEnd}
                   onDragOver={(e) => handleDragOver(e, index)}
                   onDrop={(e) => handleDrop(e, index)}
-                  className={`group flex items-center gap-2 p-2 rounded-md hover:bg-zinc-900/50 transition relative ${isCurrent ? 'bg-zinc-900/80 ring-1 ring-emerald-500/50' : ''} ${draggingIndex === index ? 'opacity-40 scale-95 border border-dashed border-zinc-700' : ''} ${dragOverBorder}`}
+                  className={`group flex items-center gap-2 p-2 rounded-md hover:bg-zinc-900/30 border border-transparent hover:border-zinc-800/30 transition relative ${isCurrent ? 'bg-zinc-950/30 border backdrop-blur-md' : ''} ${draggingIndex === index ? 'opacity-40 scale-95 border border-dashed border-zinc-700' : ''} ${dragOverBorder}`}
+                  style={isCurrent ? {
+                    boxShadow: `0 0 12px -2px ${palette.primary}45`,
+                    borderColor: palette.primary,
+                  } : undefined}
                 >
                   <div 
                     className="text-zinc-600 hover:text-zinc-400 cursor-grab active:cursor-grabbing p-0.5 flex-shrink-0 opacity-40 group-hover:opacity-100 transition"

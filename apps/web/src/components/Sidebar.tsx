@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Home, Search, Library, PlusSquare, Heart, LogOut, User as UserIcon, Settings, BookOpen } from 'lucide-react';
+import { Home, Search, Library, PlusSquare, Heart, LogOut, User as UserIcon, Settings, BookOpen, Activity } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
@@ -32,7 +32,7 @@ const Sidebar = () => {
   }, [user, fetchPlaylists]);
 
   return (
-    <div className="hidden lg:flex flex-col h-full bg-black text-gray-400 w-64 p-6 space-y-6 flex-shrink-0 border-r border-zinc-900">
+    <div className="hidden lg:flex flex-col h-full bg-zinc-950/20 backdrop-blur-xl text-gray-400 w-64 p-6 space-y-6 flex-shrink-0 border-r border-zinc-900/20 relative z-20 shadow-2xl">
       <div className="flex items-center space-x-2 text-white">
         <div className="bg-gradient-to-tr from-emerald-500 to-cyan-400 rounded-full p-1 shadow-lg shadow-emerald-500/20">
           <svg className="w-6 h-6 text-black" viewBox="0 0 24 24" fill="currentColor">
@@ -45,19 +45,23 @@ const Sidebar = () => {
       </div>
 
       <nav className="space-y-4">
-        <Link href="/" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/' ? 'text-emerald-400 font-bold' : ''}`}>
+        <Link href="/" className={`flex items-center space-x-4 hover:text-white hover:translate-x-1 transition-all duration-300 ${pathname === '/' ? 'text-emerald-400 font-bold drop-shadow-[0_0_6px_rgba(52,211,153,0.3)]' : ''}`}>
           <Home size={24} />
           <span className="font-semibold text-sm">{t('navHome')}</span>
         </Link>
-        <Link href="/search" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/search' ? 'text-emerald-400 font-bold' : ''}`}>
+        <Link href="/search" className={`flex items-center space-x-4 hover:text-white hover:translate-x-1 transition-all duration-300 ${pathname === '/search' ? 'text-emerald-400 font-bold drop-shadow-[0_0_6px_rgba(52,211,153,0.3)]' : ''}`}>
           <Search size={24} />
           <span className="font-semibold text-sm">{t('navSearch')}</span>
         </Link>
-        <Link href="/library" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/library' ? 'text-emerald-400 font-bold' : ''}`}>
+        <Link href="/library" className={`flex items-center space-x-4 hover:text-white hover:translate-x-1 transition-all duration-300 ${pathname === '/library' ? 'text-emerald-400 font-bold drop-shadow-[0_0_6px_rgba(52,211,153,0.3)]' : ''}`}>
           <Library size={24} />
           <span className="font-semibold text-sm">{t('navLibrary')}</span>
         </Link>
-        <Link href="/lore" className={`flex items-center space-x-4 hover:text-white transition-colors ${pathname === '/lore' ? 'text-emerald-400 font-bold' : ''}`}>
+        <Link href="/visualizer" className={`flex items-center space-x-4 hover:text-white hover:translate-x-1 transition-all duration-300 ${pathname === '/visualizer' ? 'text-emerald-400 font-bold drop-shadow-[0_0_6px_rgba(52,211,153,0.3)]' : ''}`}>
+          <Activity size={24} className={pathname === '/visualizer' ? "animate-pulse text-emerald-400" : ""} />
+          <span className="font-semibold text-sm">{t('navVisualizer')}</span>
+        </Link>
+        <Link href="/lore" className={`flex items-center space-x-4 hover:text-white hover:translate-x-1 transition-all duration-300 ${pathname === '/lore' ? 'text-emerald-400 font-bold drop-shadow-[0_0_6px_rgba(52,211,153,0.3)]' : ''}`}>
           <BookOpen size={24} />
           <span className="font-semibold text-sm">{t('navLore')}</span>
         </Link>
