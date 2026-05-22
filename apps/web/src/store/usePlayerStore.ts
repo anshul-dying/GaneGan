@@ -37,6 +37,7 @@ interface PlayerState {
   isBrainrotMode: boolean;
   setCurrentSong: (song: Song) => void;
   setQueue: (songs: Song[], startIndex?: number) => void;
+  addToQueue: (song: Song) => void;
   togglePlay: () => void;
   setIsPlaying: (isPlaying: boolean) => void;
   setVolume: (volume: number) => void;
@@ -46,6 +47,7 @@ interface PlayerState {
   toggleShuffle: () => void;
   cycleRepeat: () => void;
   removeFromQueue: (index: number) => void;
+  reorderQueue: (startIndex: number, endIndex: number) => void;
   clearQueue: () => void;
   toggleQueue: () => void;
   toggleBrainrotMode: () => void;
@@ -101,6 +103,40 @@ export const usePlayerStore = create<PlayerState>()(
         currentIndex: startIndex, 
         currentSong: songs[startIndex] || null,
         isPlaying: true 
+      }),
+
+      addToQueue: (song) => set((state) => {
+        if (state.queue.some((s) => s.id === song.id)) return {};
+        const newQueue = [...state.queue, song];
+        const newIndex = state.currentIndex === -1 ? 0 : state.currentIndex;
+        return {
+          queue: newQueue,
+          currentIndex: newIndex,
+          currentSong: state.currentSong || song
+        };
+      }),
+
+      reorderQueue: (startIndex: number, endIndex: number) => set((state) => {
+        const newQueue = [...state.queue];
+        const [removed] = newQueue.splice(startIndex, 1);
+        if (removed) {
+          newQueue.splice(endIndex, 0, removed);
+        }
+        
+        let newIndex = state.currentIndex;
+        if (state.currentIndex === startIndex) {
+          newIndex = endIndex;
+        } else if (state.currentIndex > startIndex && state.currentIndex <= endIndex) {
+          newIndex -= 1;
+        } else if (state.currentIndex < startIndex && state.currentIndex >= endIndex) {
+          newIndex += 1;
+        }
+        
+        return {
+          queue: newQueue,
+          currentIndex: newIndex,
+          currentSong: newQueue[newIndex] || state.currentSong
+        };
       }),
 
       togglePlay: () => set((state) => ({ isPlaying: !state.isPlaying })),

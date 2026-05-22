@@ -62,12 +62,12 @@ export const api = {
       };
     }
 
-    const { data } = await axios.get(`${BASE_URL}/playlists?id=${encodeURIComponent(id)}`);
+    const { data } = await axios.get(`${BASE_URL}/playlists?id=${encodeURIComponent(id)}&limit=100`);
     return data.data;
   },
 
   async getArtist(id: string) {
-    const { data } = await axios.get(`${BASE_URL}/artists?id=${encodeURIComponent(id)}`);
+    const { data } = await axios.get(`${BASE_URL}/artists?id=${encodeURIComponent(id)}&songCount=100`);
     return data.data;
   },
 

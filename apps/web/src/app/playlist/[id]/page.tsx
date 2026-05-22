@@ -1,8 +1,8 @@
 'use client';
 
-import { Suspense, useEffect, useMemo } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ListMusic } from 'lucide-react';
+import { ListMusic, Heart } from 'lucide-react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -10,6 +10,7 @@ import { buildUrlWithUpdatedParams, parsePositiveInt } from '@/lib/urlState';
 import { Song, usePlayerStore } from '@/store/usePlayerStore';
 import { SkeletonList } from '@/components/Skeleton';
 import { useTerms } from '@/hooks/useTerms';
+import { useLibraryStore } from '@/store/useLibraryStore';
 
 const PAGE_SIZE = 20;
 
@@ -42,11 +43,13 @@ function PlaylistPageContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { currentSong, queue, setQueue } = usePlayerStore();
+  const { currentSong, queue, setQueue, addToQueue } = usePlayerStore();
+  const { toggleLike, isLiked } = useLibraryStore();
   const id = typeof params.id === 'string' ? params.id : '';
   const page = parsePositiveInt(searchParams.get('page'));
   const songId = searchParams.get('songId') ?? '';
   const { t, isBrainrotMode } = useTerms();
+  const lastSyncedSongIdRef = useRef<string | null>(null);
 
   const { data, isLoading, error } = useQuery<any>({
     queryKey: ['playlist', id],
@@ -77,16 +80,25 @@ function PlaylistPageContent() {
     const queueIndex = songs.findIndex((song) => song.id === songId);
     if (queueIndex < 0) return;
 
+    if (lastSyncedSongIdRef.current === songId) return;
+
+    const activeSong = usePlayerStore.getState().currentSong;
     const sameQueue =
       queue.length === songs.length && queue.every((queuedSong, index) => queuedSong.id === songs[index]?.id);
-    const activeSong = usePlayerStore.getState().currentSong;
-    if (activeSong?.id === songId && sameQueue) return;
+    
+    if (activeSong?.id === songId && sameQueue) {
+      lastSyncedSongIdRef.current = songId;
+      return;
+    }
 
     setQueue(songs, queueIndex);
+    lastSyncedSongIdRef.current = songId;
   }, [queue, setQueue, songId, songs]);
 
   useEffect(() => {
     if (!currentSong || songs.length === 0) return;
+
+    if (lastSyncedSongIdRef.current === null) return;
 
     const queueIndex = songs.findIndex((song) => song.id === currentSong.id);
     if (queueIndex < 0 || songId === currentSong.id) return;
@@ -96,6 +108,8 @@ function PlaylistPageContent() {
       songId: currentSong.id,
       page: targetPage > 1 ? String(targetPage) : null,
     });
+
+    lastSyncedSongIdRef.current = currentSong.id;
     router.replace(nextUrl);
   }, [currentSong, pathname, router, searchParams, songId, songs]);
 
@@ -206,6 +220,25 @@ function PlaylistPageContent() {
                     song.primaryArtists
                   )}
                 </div>
+              </div>
+              <div className="flex items-center gap-2 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+                <button
+                  onClick={() => addToQueue(song)}
+                  className="p-2 text-zinc-400 hover:text-white rounded-full hover:bg-zinc-800 transition"
+                  title="Add to queue"
+                >
+                  <ListMusic size={18} />
+                </button>
+                <button
+                  onClick={() => void toggleLike(song.id)}
+                  className="p-2 rounded-full hover:bg-zinc-800 transition"
+                  title={isLiked(song.id) ? "Unlike" : "Like"}
+                >
+                  <Heart
+                    size={18}
+                    className={isLiked(song.id) ? "text-rose-500 fill-rose-500 hover:scale-110 transition" : "text-zinc-400 hover:text-white"}
+                  />
+                </button>
               </div>
             </div>
           );
