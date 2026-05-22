@@ -20,9 +20,9 @@ Object.defineProperty(window, 'matchMedia', {
 // Mock next/image
 vi.mock('next/image', () => ({
   __esModule: true,
-  default: ({ fill: _fill, sizes: _sizes, ...props }: any) => {
+  default: ({ fill, sizes, alt, ...props }: any) => {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img {...props} />;
+    return <img alt={alt || ""} data-fill={fill ? "true" : undefined} data-sizes={sizes} {...props} />;
   },
 }));
 

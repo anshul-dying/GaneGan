@@ -6,7 +6,7 @@ import { usePlayerStore } from '@/store/usePlayerStore';
 import { useTerms } from '@/hooks/useTerms';
 import { api } from '@/lib/api';
 import { useRouter } from 'next/navigation';
-import { User, Lock, Trash2, AlertTriangle, Sparkles } from 'lucide-react';
+import { User, Lock, AlertTriangle, Sparkles } from 'lucide-react';
 import { UpdateProfileSchema, UpdatePasswordSchema } from '@repo/contracts';
 
 export default function SettingsPage() {

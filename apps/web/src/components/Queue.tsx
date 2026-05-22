@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { usePlayerStore, Song } from '@/store/usePlayerStore';
+import { usePlayerStore } from '@/store/usePlayerStore';
 import { X, Play, Trash2, ListMusic, GripVertical } from 'lucide-react';
 import { useTerms } from '@/hooks/useTerms';
 import Image from 'next/image';

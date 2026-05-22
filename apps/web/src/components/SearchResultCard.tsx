@@ -2,9 +2,7 @@
 
 import Image from 'next/image';
 import { Play, Disc3, ListMusic, Mic2 } from 'lucide-react';
-import { api } from '@/lib/api';
 import { useRouter } from 'next/navigation';
-import { usePlayerStore, type Song } from '@/store/usePlayerStore';
 import { Card } from '@repo/ui';
 import { isValidImageUrl } from '@/lib/utils';
 
@@ -28,7 +26,6 @@ function KindPlaceholder({ kind }: { kind: SearchResultKind }) {
 
 export default function SearchResultCard({ kind, item }: SearchResultCardProps) {
   const router = useRouter();
-  const { setQueue } = usePlayerStore();
   const title = (typeof item.title === 'string' && item.title) || (typeof item.name === 'string' && item.name) || 'Unknown';
   const sub =
     (typeof item.description === 'string' && item.description) ||
@@ -44,11 +41,6 @@ export default function SearchResultCard({ kind, item }: SearchResultCardProps) 
         )
       : '';
   const id = item.id != null ? String(item.id) : '';
-
-  const playFromSongs = (songs: unknown) => {
-    if (!Array.isArray(songs) || songs.length === 0) return;
-    setQueue(songs as Song[], 0);
-  };
 
   const handleClick = async () => {
     if (!id) return;

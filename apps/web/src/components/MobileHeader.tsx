@@ -38,7 +38,16 @@ export default function MobileHeader() {
 
   // Close drawer when path changes
   useEffect(() => {
-    setIsOpen(false);
+    let active = true;
+    const timer = setTimeout(() => {
+      if (active) {
+        setIsOpen(false);
+      }
+    }, 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [pathname]);
 
   // Close drawer on escape key

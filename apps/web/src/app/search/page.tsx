@@ -7,7 +7,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import SongCard from '@/components/SongCard';
 import SearchResultCard from '@/components/SearchResultCard';
-import { SkeletonGrid, SkeletonSection } from '@/components/Skeleton';
+import { SkeletonSection } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { useTerms } from '@/hooks/useTerms';
 

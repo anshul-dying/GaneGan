@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
-import { Library as LibraryIcon, Heart, PlusCircle, Trash2, X } from 'lucide-react';
+import { Library as LibraryIcon, Heart, PlusCircle, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { buildUrlWithUpdatedParams, parseEnumParam, parsePositiveInt } from '@/lib/urlState';
@@ -102,7 +102,7 @@ function LibraryContent() {
       return a.title.localeCompare(b.title) * direction;
     });
     return filtered;
-  }, [likedSongIds.length, playlists, order, sort, type]);
+  }, [likedSongIds.length, playlists, order, sort, type, t]);
 
   const totalPages = Math.max(1, Math.ceil(sortedItems.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
