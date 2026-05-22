@@ -33,7 +33,7 @@ export default function RootLayout({
               </main>
               <QueueContainer />
             </div>
-            <div className="fixed bottom-0 left-0 md:left-64 right-0 z-50">
+            <div className="fixed bottom-6 left-4 lg:left-[280px] right-4 z-50">
               <Player />
             </div>
           </div>

@@ -5,6 +5,7 @@ import { usePlayerStore, Song } from '@/store/usePlayerStore';
 import { X, Play, Trash2, ListMusic } from 'lucide-react';
 import { useTerms } from '@/hooks/useTerms';
 import Image from 'next/image';
+import { isValidImageUrl } from '@/lib/utils';
 
 interface QueueProps {
   onClose: () => void;
@@ -62,7 +63,7 @@ export const Queue = ({ onClose }: QueueProps) => {
                   className={`group flex items-center gap-3 p-2 rounded-md hover:bg-zinc-900/50 transition relative ${isCurrent ? 'bg-zinc-900/80 ring-1 ring-emerald-500/50' : ''}`}
                 >
                   <div className="relative w-10 h-10 flex-shrink-0 bg-zinc-800 rounded overflow-hidden">
-                    {imageUrl && !imageUrl.includes('jiosaavn.com/_i/') ? (
+                    {isValidImageUrl(imageUrl) && !imageUrl.includes('jiosaavn.com/_i/') ? (
                       <Image 
                         src={imageUrl} 
                         alt={song.name} 

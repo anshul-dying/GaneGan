@@ -197,7 +197,7 @@ function LikedSongsContent() {
     return (
       <div className="flex flex-col space-y-6">
         <h1 className="text-3xl font-extrabold text-white">{t('likedTitle')}</h1>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
           {[...Array(8)].map((_, i) => (
             <div key={i} className="bg-zinc-900/40 p-4 rounded-md animate-pulse">
               <div className="aspect-square bg-zinc-800 rounded-md mb-4" />
@@ -275,7 +275,7 @@ function LikedSongsContent() {
           {isBrainrotMode ? "Zero Aura in search. No liked songs match this vibe." : "No liked songs match your filters."}
         </div>
       )}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
         {pageEntries.map(({ saavnId, song }) => {
           if (song) {
             const indexInQueue = queueSongs.findIndex((s) => s.id === song.id);

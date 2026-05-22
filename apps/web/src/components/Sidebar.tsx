@@ -25,7 +25,7 @@ const Sidebar = () => {
   }, [user, fetchPlaylists]);
 
   return (
-    <div className="hidden md:flex flex-col h-full bg-black text-gray-400 w-64 p-6 space-y-6 flex-shrink-0 border-r border-zinc-900">
+    <div className="hidden lg:flex flex-col h-full bg-black text-gray-400 w-64 p-6 space-y-6 flex-shrink-0 border-r border-zinc-900">
       <div className="flex items-center space-x-2 text-white">
         <div className="bg-gradient-to-tr from-emerald-500 to-cyan-400 rounded-full p-1 shadow-lg shadow-emerald-500/20">
           <svg className="w-6 h-6 text-black" viewBox="0 0 24 24" fill="currentColor">

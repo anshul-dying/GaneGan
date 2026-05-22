@@ -85,7 +85,7 @@ function SearchContent() {
     return (
       <div className="space-y-4">
         <h2 className="text-2xl font-bold">{title}</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
           {mappedSongs.map((song, index) => (
             <SongCard key={String(song.id)} song={song} songs={mappedSongs} index={index} />
           ))}
@@ -99,7 +99,7 @@ function SearchContent() {
     return (
       <div className="space-y-4">
         <h2 className="text-2xl font-extrabold text-white">{t('searchAlbums')}</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
           {data.map((item: any) => (
             <SearchResultCard key={`album-${item.id}`} kind="album" item={item} />
           ))}
@@ -113,7 +113,7 @@ function SearchContent() {
     return (
       <div className="space-y-4">
         <h2 className="text-2xl font-extrabold text-white">{t('searchPlaylists')}</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
           {data.map((item: any) => (
             <SearchResultCard key={`pl-${item.id}`} kind="playlist" item={item} />
           ))}
@@ -127,7 +127,7 @@ function SearchContent() {
     return (
       <div className="space-y-4">
         <h2 className="text-2xl font-extrabold text-white">{t('searchArtists')}</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
           {data.map((item: any) => (
             <SearchResultCard key={`ar-${item.id}`} kind="artist" item={item} />
           ))}
@@ -138,7 +138,7 @@ function SearchContent() {
 
   return (
     <div className="flex flex-col space-y-8">
-      <div className="sticky top-0 z-10 py-4 bg-zinc-900/90 backdrop-blur-md -mx-6 px-6">
+      <div className="sticky top-0 z-10 py-4 bg-zinc-900/90 backdrop-blur-md -mx-4 px-4 md:-mx-6 md:px-6">
         <div className="relative max-w-md">
           <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={20} />
           <input
@@ -146,7 +146,7 @@ function SearchContent() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('searchPlaceholder')}
-            className="w-full bg-zinc-855 text-white rounded-full py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition border border-zinc-800"
+            className="w-full bg-zinc-800/80 text-white rounded-full py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition border border-zinc-800/50"
           />
         </div>
       </div>

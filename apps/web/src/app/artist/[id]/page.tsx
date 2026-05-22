@@ -54,9 +54,9 @@ function ArtistPageContent() {
   return (
     <div className="space-y-12 pb-10">
       {/* Header */}
-      <div className="flex items-end gap-8">
+      <div className="flex flex-col md:flex-row items-center md:items-end gap-6 md:gap-8 text-center md:text-left">
         {imageUrl ? (
-          <div className="relative w-48 h-48 flex-shrink-0 bg-zinc-800 rounded-full overflow-hidden shadow-2xl">
+          <div className="relative w-36 h-36 md:w-48 md:h-48 flex-shrink-0 bg-zinc-800 rounded-full overflow-hidden shadow-2xl">
             <Image
               src={imageUrl}
               alt={data.name}
@@ -67,11 +67,11 @@ function ArtistPageContent() {
             />
           </div>
         ) : (
-          <div className="w-48 h-48 flex-shrink-0 bg-zinc-800 rounded-full flex items-center justify-center text-zinc-500">
+          <div className="w-36 h-36 md:w-48 md:h-48 flex-shrink-0 bg-zinc-800 rounded-full flex items-center justify-center text-zinc-500">
             <span className="text-4xl font-bold">{data.name?.[0]}</span>
           </div>
         )}
-        <div className="pb-2">
+        <div className="pb-2 flex flex-col items-center md:items-start">
           {data.isVerified && (
             <span className="flex items-center gap-1 text-blue-400 text-sm font-medium mb-2">
               <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
@@ -80,7 +80,7 @@ function ArtistPageContent() {
               Verified Artist
             </span>
           )}
-          <h1 className="text-6xl font-bold mb-4">{data.name}</h1>
+          <h1 className="text-3xl sm:text-4xl md:text-6xl font-extrabold mb-4 text-white tracking-tight">{data.name}</h1>
           <div className="flex gap-6 text-zinc-400">
             {data.fanCount && (
               <span>{Number(data.fanCount).toLocaleString()} monthly listeners</span>
@@ -96,7 +96,7 @@ function ArtistPageContent() {
       {topSongs.length > 0 && (
         <section>
           <h2 className="text-2xl font-bold mb-6">Popular</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
             {topSongs.slice(0, 8).map((song, index) => (
               <SongCard key={song.id} song={song} songs={topSongs} index={index} />
             ))}

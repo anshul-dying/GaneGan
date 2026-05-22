@@ -44,7 +44,7 @@ export default function Home() {
     <div className="flex flex-col space-y-8">
       <section>
         <h1 className="text-3xl font-extrabold mb-6 text-white">{t('homeTrending')}</h1>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
           {trendingSongs?.map((song, index) => (
             <SongCard 
               key={song.id} 
@@ -58,7 +58,7 @@ export default function Home() {
 
       <section>
         <h2 className="text-2xl font-extrabold mb-6 text-white">{t('homeLatest')}</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
           {latestSongs?.map((song, index) => (
             <SongCard 
               key={`${song.id}-latest`} 

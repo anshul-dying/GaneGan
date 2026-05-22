@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { Song, usePlayerStore } from '@/store/usePlayerStore';
 import { Card } from '@repo/ui';
 import { AddToPlaylistModal } from './AddToPlaylistModal';
+import { isValidImageUrl } from '@/lib/utils';
 
 interface SongCardProps {
   song: Song;
@@ -34,7 +35,7 @@ const SongCard = ({ song, songs, index }: SongCardProps) => {
 
   let imageUrl = song.image ? (song.image[song.image.length - 1]?.link || song.image[song.image.length - 1]?.url || '') : '';
   
-  if (imageUrl.includes('jiosaavn.com/_i/')) {
+  if (!isValidImageUrl(imageUrl) || imageUrl.includes('jiosaavn.com/_i/')) {
     imageUrl = '';
   }
 

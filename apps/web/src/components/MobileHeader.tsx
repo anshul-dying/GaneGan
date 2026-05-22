@@ -30,11 +30,8 @@ export default function MobileHeader() {
 
   // Close drawer when path changes
   useEffect(() => {
-    if (isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsOpen(false);
-    }
-  }, [pathname, isOpen]);
+    setIsOpen(false);
+  }, [pathname]);
 
   // Close drawer on escape key
   useEffect(() => {
@@ -70,7 +67,7 @@ export default function MobileHeader() {
   return (
     <>
       {/* Top Bar for Mobile Viewports */}
-      <header className="md:hidden h-16 w-full flex items-center justify-between px-4 bg-black/90 backdrop-blur-md border-b border-zinc-900 z-40 relative">
+      <header className="lg:hidden h-16 w-full flex items-center justify-between px-4 bg-black/90 backdrop-blur-md border-b border-zinc-900 z-40 relative">
         <Link href="/" className="flex items-center space-x-2 text-white">
           <div className="bg-gradient-to-tr from-emerald-500 to-cyan-400 rounded-full p-1 shadow-lg shadow-emerald-500/20">
             <svg className="w-5 h-5 text-black" viewBox="0 0 24 24" fill="currentColor">
@@ -95,7 +92,7 @@ export default function MobileHeader() {
       {/* Slide-out Navigation Drawer Overlay */}
       {isOpen && (
         <div
-          className="md:hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 transition-opacity duration-300"
+          className="lg:hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] transition-opacity duration-300"
           onClick={() => setIsOpen(false)}
         />
       )}
@@ -103,7 +100,7 @@ export default function MobileHeader() {
       {/* Drawer Content */}
       <div
         className={cn(
-          "md:hidden fixed inset-y-0 left-0 w-72 bg-zinc-950/95 border-r border-zinc-900/80 shadow-2xl flex flex-col z-50 transition-transform duration-300 ease-out p-6 overflow-y-auto space-y-6",
+          "lg:hidden fixed inset-y-0 left-0 w-72 bg-zinc-950/95 border-r border-zinc-900/80 shadow-2xl flex flex-col z-[60] transition-transform duration-300 ease-out p-6 overflow-y-auto space-y-6",
           isOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >

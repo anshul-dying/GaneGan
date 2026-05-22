@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { usePlayerStore, type Song } from '@/store/usePlayerStore';
 import { Card } from '@repo/ui';
+import { isValidImageUrl } from '@/lib/utils';
 
 export type SearchResultKind = 'album' | 'playlist' | 'artist';
 
@@ -65,7 +66,7 @@ export default function SearchResultCard({ kind, item }: SearchResultCardProps) 
     }
   };
 
-  const showImg = imageUrl && !imageUrl.includes('jiosaavn.com/_i/');
+  const showImg = isValidImageUrl(imageUrl) && !imageUrl.includes('jiosaavn.com/_i/');
 
   return (
     <Card onClick={handleClick}>
