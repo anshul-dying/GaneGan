@@ -14,7 +14,7 @@ interface AddToPlaylistModalProps {
 export const AddToPlaylistModal = ({ songId, songName, onClose }: AddToPlaylistModalProps) => {
   const { playlists, addSongToPlaylist } = useLibraryStore();
   const [isLoading, setIsLoading] = useState(false);
-  const { t, isBrainrotMode, getModalAddDesc } = useTerms();
+  const { t, isBrainrotMode } = useTerms();
 
   const handleAddToPlaylist = async (playlistId: string) => {
     setIsLoading(true);

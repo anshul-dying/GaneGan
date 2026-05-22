@@ -18,6 +18,13 @@ const Sidebar = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const loginHref = getAuthHref('/login', pathname);
 
+  const handleLogout = () => {
+    if (window.confirm(t('confirmLogout'))) {
+      logout();
+      window.location.href = '/';
+    }
+  };
+
   useEffect(() => {
     if (user) {
       void fetchPlaylists();
@@ -115,7 +122,7 @@ const Sidebar = () => {
               </Link>
             </div>
             <button 
-              onClick={logout}
+              onClick={handleLogout}
               className="flex items-center space-x-3 hover:text-white transition-colors text-sm w-full cursor-pointer"
             >
               <LogOut size={20} />

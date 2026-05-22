@@ -37,7 +37,7 @@ app.use(globalLimiter);
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/user', userRoutes);
 
-app.get('/health', (req, res) => {
+app.get('/health', (_req, res) => {
   res.json({ status: 'ok', message: 'Backend is running' });
 });
 

@@ -80,6 +80,7 @@ const terms = {
   modalAddTitle: { brainrot: 'Smuggle Into Sigma Mix 🤫', normal: 'Add to Playlist' },
   modalAddEmpty: { brainrot: 'No active cook-ups. Spawn a mix in the Sigma Vault first!', normal: 'No playlists. Create one in your Library to add songs!' },
   modalAddCancel: { brainrot: 'Abort smuggling', normal: 'Cancel' },
+  confirmLogout: { brainrot: 'Are you sure you want to exit Ohio? 💀', normal: 'Are you sure you want to log out?' },
 };
 
 export type TermKey = keyof typeof terms;

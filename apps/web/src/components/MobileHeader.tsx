@@ -22,6 +22,14 @@ export default function MobileHeader() {
   const { toggleBrainrotMode } = usePlayerStore();
   const loginHref = getAuthHref('/login', pathname);
 
+  const handleLogout = () => {
+    if (window.confirm(t('confirmLogout'))) {
+      setIsOpen(false);
+      logout();
+      window.location.href = '/';
+    }
+  };
+
   useEffect(() => {
     if (user) {
       void fetchPlaylists();
@@ -274,10 +282,7 @@ export default function MobileHeader() {
                 </Link>
               </div>
               <button
-                onClick={() => {
-                  setIsOpen(false);
-                  logout();
-                }}
+                onClick={handleLogout}
                 className="flex items-center space-x-3 hover:text-white transition-colors text-sm w-full cursor-pointer py-1 text-left"
               >
                 <LogOut size={18} />

@@ -12,7 +12,7 @@ const getAuthToken = () => {
     if (!storage) return null;
     const parsed = JSON.parse(storage);
     return parsed?.state?.token || null;
-  } catch (e) {
+  } catch {
     return null;
   }
 };
