@@ -40,7 +40,7 @@ const Sidebar = () => {
           </svg>
         </div>
         <span className="font-extrabold text-xl tracking-wider text-white">
-          {isBrainrotMode ? "AURA PLAYER 🗿" : "MUSIC PLAYER"}
+          {isBrainrotMode ? "Rizzify" : "GaneGan"}
         </span>
       </div>
 

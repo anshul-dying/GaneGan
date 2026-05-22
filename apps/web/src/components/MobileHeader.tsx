@@ -92,7 +92,7 @@ export default function MobileHeader() {
             </svg>
           </div>
           <span className="font-extrabold text-lg tracking-wider text-white">
-            {isBrainrotMode ? "AURA PLAYER 🗿" : "MUSIC PLAYER"}
+            {isBrainrotMode ? "Rizzify" : "GaneGan"}
           </span>
         </Link>
 
@@ -130,7 +130,7 @@ export default function MobileHeader() {
               </svg>
             </div>
             <span className="font-extrabold text-lg tracking-wider text-white">
-              {isBrainrotMode ? "AURA PLAYER 🗿" : "MUSIC PLAYER"}
+              {isBrainrotMode ? "Rizzify" : "GaneGan"}
             </span>
           </div>
           <button
