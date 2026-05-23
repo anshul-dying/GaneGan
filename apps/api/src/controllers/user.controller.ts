@@ -13,7 +13,7 @@ import {
 // User Profile
 export const updateProfile = async (req: AuthRequest, res: Response) => {
   try {
-    const { name, email }: UpdateProfileInput = req.body;
+    const { name, email, preferredLanguages, preferredArtists }: UpdateProfileInput = req.body;
     const userId = req.userId!;
 
     const user = await prisma.user.update({
@@ -21,8 +21,16 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
       data: {
         ...(name && { name }),
         ...(email && { email }),
+        ...(preferredLanguages && { preferredLanguages }),
+        ...(preferredArtists && { preferredArtists }),
       },
-      select: { id: true, email: true, name: true },
+      select: { 
+        id: true, 
+        email: true, 
+        name: true, 
+        preferredLanguages: true, 
+        preferredArtists: true 
+      },
     });
 
     res.json(user);

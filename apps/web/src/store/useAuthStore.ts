@@ -5,6 +5,8 @@ interface User {
   id: string;
   email: string;
   name: string;
+  preferredLanguages?: string[];
+  preferredArtists?: string[];
 }
 
 interface AuthState {

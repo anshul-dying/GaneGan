@@ -25,6 +25,8 @@ export const CreatePlaylistSchema = z.object({
 export const UpdateProfileSchema = z.object({
   name: z.string().min(1).optional(),
   email: z.string().email().optional(),
+  preferredLanguages: z.array(z.string()).optional(),
+  preferredArtists: z.array(z.string()).optional(),
 });
 
 export const UpdatePasswordSchema = z.object({

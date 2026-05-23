@@ -26,7 +26,7 @@ export const register = async (req: Request, res: Response) => {
     });
 
     const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: '7d' });
-    res.status(201).json({ user: { id: user.id, email: user.email, name: user.name }, token });
+    res.status(201).json({ user: { id: user.id, email: user.email, name: user.name, preferredLanguages: user.preferredLanguages, preferredArtists: user.preferredArtists }, token });
   } catch (error) {
     res.status(500).json({ message: 'Error registering user', error });
   }
@@ -47,7 +47,7 @@ export const login = async (req: Request, res: Response) => {
     }
 
     const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: '7d' });
-    res.status(200).json({ user: { id: user.id, email: user.email, name: user.name }, token });
+    res.status(200).json({ user: { id: user.id, email: user.email, name: user.name, preferredLanguages: user.preferredLanguages, preferredArtists: user.preferredArtists }, token });
   } catch (error) {
     res.status(500).json({ message: 'Error logging in', error });
   }
@@ -62,6 +62,8 @@ export const getCurrentUser = async (req: AuthRequest, res: Response) => {
         id: true,
         email: true,
         name: true,
+        preferredLanguages: true,
+        preferredArtists: true,
       },
     });
 

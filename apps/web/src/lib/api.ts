@@ -91,11 +91,11 @@ export const api = {
     return data.data.results;
   },
 
-  async updateProfile(name?: string, email?: string) {
+  async updateProfile(name?: string, email?: string, preferredLanguages?: string[], preferredArtists?: string[]) {
     const token = getAuthToken();
     const { data } = await axios.patch(
       `${BACKEND_URL}/user/profile`,
-      { name, email },
+      { name, email, preferredLanguages, preferredArtists },
       { headers: { Authorization: `Bearer ${token}` } }
     );
     return data;
