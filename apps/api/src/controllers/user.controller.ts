@@ -256,3 +256,46 @@ export const removeSongFromPlaylist = async (req: AuthRequest, res: Response) =>
     res.status(500).json({ message: 'Error removing song from playlist', error });
   }
 };
+
+export const addSongsToPlaylistBulk = async (req: AuthRequest, res: Response) => {
+  try {
+    const { playlistId, saavnIds } = req.body;
+    const userId = req.userId!;
+
+    if (!playlistId || !Array.isArray(saavnIds)) {
+      return res.status(400).json({ message: 'playlistId and saavnIds (array) are required' });
+    }
+
+    const playlist = await prisma.playlist.findUnique({
+      where: { id: playlistId },
+    });
+
+    if (!playlist) {
+      return res.status(404).json({ message: 'Playlist not found' });
+    }
+
+    if (playlist.userId !== userId) {
+      return res.status(403).json({ message: 'Not authorized to add songs to this playlist' });
+    }
+
+    // We want to skip existing songs in the playlist to avoid unique constraint violations.
+    const existingSongs = await prisma.playlistSong.findMany({
+      where: { playlistId, saavnId: { in: saavnIds } },
+      select: { saavnId: true }
+    });
+    
+    const existingSaavnIds = new Set(existingSongs.map(s => s.saavnId));
+    const newSaavnIds = saavnIds.filter(id => !existingSaavnIds.has(id));
+
+    if (newSaavnIds.length > 0) {
+      await prisma.playlistSong.createMany({
+        data: newSaavnIds.map(saavnId => ({ playlistId, saavnId })),
+        skipDuplicates: true
+      });
+    }
+
+    res.status(201).json({ message: 'Songs added to playlist', count: newSaavnIds.length });
+  } catch (error) {
+    res.status(500).json({ message: 'Error adding songs to playlist', error });
+  }
+};

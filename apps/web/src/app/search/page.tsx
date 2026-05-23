@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
-import { Search as SearchIcon } from 'lucide-react';
+import { Search as SearchIcon, Flame, Speaker, Sparkles, Music, Sun } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -10,6 +10,17 @@ import SearchResultCard from '@/components/SearchResultCard';
 import { SkeletonSection } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { useTerms } from '@/hooks/useTerms';
+
+const GENRES = [
+  { name: 'Pop', gradient: 'from-pink-500 to-rose-600', icon: Flame, tag: 'Skibidi Hits' },
+  { name: 'Rock', gradient: 'from-red-500 to-amber-600', icon: Flame, tag: 'High Voltage' },
+  { name: 'Hip-Hop', gradient: 'from-orange-500 to-yellow-600', icon: Speaker, tag: 'Heavy Beats' },
+  { name: 'Indie', gradient: 'from-emerald-500 to-teal-600', icon: Sparkles, tag: 'Chill Vibes' },
+  { name: 'Jazz', gradient: 'from-blue-500 to-indigo-600', icon: Music, tag: 'Smooth Aura' },
+  { name: 'Classical', gradient: 'from-cyan-500 to-blue-600', icon: Music, tag: 'Aesthetic Legacy' },
+  { name: 'Bollywood', gradient: 'from-purple-500 to-indigo-600', icon: Sparkles, tag: 'Desi Rizz' },
+  { name: 'Devotional', gradient: 'from-fuchsia-500 to-purple-600', icon: Sun, tag: 'Divine Sync' },
+];
 
 function SearchContent() {
   const router = useRouter();
@@ -155,25 +166,29 @@ function SearchContent() {
         <div className="flex flex-col space-y-4">
           <h2 className="text-2xl font-extrabold text-white">{t('searchBrowse')}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {[
-              { name: 'Pop', color: 'bg-pink-600' },
-              { name: 'Rock', color: 'bg-red-600' },
-              { name: 'Hip-Hop', color: 'bg-orange-600' },
-              { name: 'Indie', color: 'bg-yellow-600' },
-              { name: 'Jazz', color: 'bg-green-600' },
-              { name: 'Classical', color: 'bg-blue-600' },
-              { name: 'Bollywood', color: 'bg-indigo-600' },
-              { name: 'Devotional', color: 'bg-purple-600' },
-            ].map((genre) => (
-              <div 
-                key={genre.name} 
-                onClick={() => handleGenreClick(genre.name)}
-                className={`aspect-square rounded-lg p-4 font-bold text-xl cursor-pointer hover:scale-[1.02] transition active:scale-95 overflow-hidden relative ${genre.color}`}
-              >
-                {genre.name}
-                <div className="absolute -bottom-2 -right-4 w-20 h-20 bg-white/20 rotate-12 rounded-lg" />
-              </div>
-            ))}
+            {GENRES.map((genre) => {
+              const IconComponent = genre.icon;
+              return (
+                <div 
+                  key={genre.name} 
+                  onClick={() => handleGenreClick(genre.name)}
+                  className={`aspect-square rounded-xl p-5 font-black text-2xl text-white cursor-pointer hover:scale-[1.04] transition-all duration-300 hover:shadow-xl hover:shadow-black/40 active:scale-95 overflow-hidden relative bg-gradient-to-br ${genre.gradient} group shadow-lg shadow-black/20 border border-white/10`}
+                >
+                  <div className="flex flex-col h-full justify-between relative z-10">
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wider font-extrabold text-white/60 block mb-1">
+                        {isBrainrotMode ? genre.tag : 'Category'}
+                      </span>
+                      <h3 className="tracking-tight leading-none drop-shadow-md">{genre.name}</h3>
+                    </div>
+                  </div>
+                  {/* Decorative background icon rotated and cropped in the bottom-right */}
+                  <div className="absolute -bottom-6 -right-6 text-white/15 transform rotate-12 scale-[1.8] group-hover:scale-[2.0] group-hover:rotate-6 transition-all duration-500 ease-out">
+                    <IconComponent size={96} strokeWidth={1.5} />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

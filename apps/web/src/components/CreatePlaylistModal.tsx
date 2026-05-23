@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useLibraryStore } from '@/store/useLibraryStore';
 import { useTerms } from '@/hooks/useTerms';
@@ -13,8 +14,14 @@ export function CreatePlaylistModal({ onClose }: CreatePlaylistModalProps) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const { createPlaylist } = useLibraryStore();
   const { t } = useTerms();
+
+  useEffect(() => {
+    setMounted(true);
+    return () => setMounted(false);
+  }, []);
 
   const handleCreate = async () => {
     if (!name.trim()) return;
@@ -24,7 +31,9 @@ export function CreatePlaylistModal({ onClose }: CreatePlaylistModalProps) {
     onClose();
   };
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn">
       <div className="bg-zinc-950 rounded-lg p-6 w-full max-w-md space-y-5 border border-zinc-800/80 shadow-2xl shadow-emerald-500/5">
         <div className="flex justify-between items-center">
@@ -73,6 +82,7 @@ export function CreatePlaylistModal({ onClose }: CreatePlaylistModalProps) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

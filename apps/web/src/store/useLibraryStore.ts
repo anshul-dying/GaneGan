@@ -21,6 +21,7 @@ interface LibraryState {
   fetchPlaylists: () => Promise<void>;
   createPlaylist: (name: string, description?: string) => Promise<Playlist | null>;
   addSongToPlaylist: (playlistId: string, saavnId: string) => Promise<void>;
+  addSongsToPlaylist: (playlistId: string, saavnIds: string[]) => Promise<void>;
   deletePlaylist: (playlistId: string) => Promise<void>;
   removeSongFromPlaylist: (playlistId: string, saavnId: string) => Promise<void>;
 }
@@ -154,6 +155,42 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         return;
       }
       console.error('Error adding song to playlist:', error);
+    }
+  },
+
+  addSongsToPlaylist: async (playlistId, saavnIds) => {
+    const auth = useAuthStore.getState();
+    const { token } = auth;
+    if (!token) return;
+
+    try {
+      await axios.post(
+        `${process.env.NEXT_PUBLIC_BACKEND_API}/user/playlists/bulk-add`,
+        { playlistId, saavnIds },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      
+      set((state) => ({
+        playlists: state.playlists.map((p) =>
+          p.id === playlistId
+            ? {
+                ...p,
+                songs: [
+                  ...p.songs,
+                  ...saavnIds
+                    .filter((saavnId) => !p.songs.some((s) => s.saavnId === saavnId))
+                    .map((saavnId) => ({ id: `${playlistId}-${saavnId}`, saavnId })),
+                ],
+              }
+            : p
+        ),
+      }));
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        auth.logout();
+        return;
+      }
+      console.error('Error bulk adding songs to playlist:', error);
     }
   },
 

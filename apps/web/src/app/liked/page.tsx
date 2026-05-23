@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Heart, Trash2 } from 'lucide-react';
+import { Heart, Trash2, Play, ListMusic } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
@@ -10,7 +10,7 @@ import { api } from '@/lib/api';
 import { buildUrlWithUpdatedParams, parseEnumParam, parsePositiveInt } from '@/lib/urlState';
 import { getAuthHref, getCurrentRelativeUrl } from '@/lib/authRedirect';
 import SongCard from '@/components/SongCard';
-import { Song } from '@/store/usePlayerStore';
+import { Song, usePlayerStore } from '@/store/usePlayerStore';
 import { EmptyState } from '@/components/EmptyState';
 import { useTerms } from '@/hooks/useTerms';
 
@@ -92,6 +92,7 @@ function LikedSongsContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { likedSongIds, fetchLikedSongs, toggleLike } = useLibraryStore();
+  const { setQueue, addSongsToQueue } = usePlayerStore();
   const [entries, setEntries] = useState<LikeEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const likedIdsKey = likedSongIds.join(',');
@@ -227,11 +228,32 @@ function LikedSongsContent() {
 
   return (
     <div className="flex flex-col space-y-6">
-      <div>
-        <h1 className="text-3xl font-extrabold text-white">{t('likedTitle')}</h1>
-        <p className="text-zinc-400 text-sm mt-1">
-          {queueSongs.length} {isBrainrotMode ? "pure tracks synced from the digital web" : `${queueSongs.length === 1 ? 'song' : 'songs'} liked`}{missingCount > 0 ? ` · ${missingCount} ${isBrainrotMode ? "banished to Ohio (stale or removed)" : "unavailable"}` : isBrainrotMode ? ' · maximum aura verified' : ''}
-        </p>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold text-white">{t('likedTitle')}</h1>
+          <p className="text-zinc-400 text-sm mt-1">
+            {queueSongs.length} {isBrainrotMode ? "pure tracks synced from the digital web" : `${queueSongs.length === 1 ? 'song' : 'songs'} liked`}{missingCount > 0 ? ` · ${missingCount} ${isBrainrotMode ? "banished to Ohio (stale or removed)" : "unavailable"}` : isBrainrotMode ? ' · maximum aura verified' : ''}
+          </p>
+        </div>
+        
+        {queueSongs.length > 0 && (
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setQueue(queueSongs, 0)}
+              className="flex items-center gap-2 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-black font-extrabold px-6 py-3 rounded-full hover:scale-105 active:scale-95 transition shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40 cursor-pointer"
+            >
+              <Play size={18} fill="black" className="text-black" />
+              <span>{t('btnPlayAll')}</span>
+            </button>
+            <button
+              onClick={() => addSongsToQueue(queueSongs)}
+              className="flex items-center gap-2 border border-zinc-700 hover:border-zinc-500 bg-zinc-900/40 hover:bg-zinc-800/40 text-white font-bold px-5 py-3 rounded-full hover:scale-105 active:scale-95 transition cursor-pointer"
+            >
+              <ListMusic size={18} className="text-zinc-300" />
+              <span>{t('btnQueuePlaylist')}</span>
+            </button>
+          </div>
+        )}
       </div>
       <div className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-800 bg-zinc-900/40 p-3">
         <label className="flex flex-col gap-1 text-xs text-zinc-400">

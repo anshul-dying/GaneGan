@@ -82,6 +82,12 @@ const terms = {
   modalAddEmpty: { brainrot: 'No active cook-ups. Spawn a mix in the Sigma Vault first!', normal: 'No playlists. Create one in your Library to add songs!' },
   modalAddCancel: { brainrot: 'Abort smuggling', normal: 'Cancel' },
   confirmLogout: { brainrot: 'Are you sure you want to exit Ohio? 💀', normal: 'Are you sure you want to log out?' },
+  btnPlayAll: { brainrot: 'Blast Full Aura 🔊', normal: 'Play All' },
+  btnQueuePlaylist: { brainrot: 'Yeet to Lineup 📋', normal: 'Queue Collection' },
+  homeFeaturedPlaylists: { brainrot: 'Skibidi Premium Cook-ups 📂', normal: 'Featured Playlists 📂' },
+  btnSaveToLibrary: { brainrot: 'Smuggle Vibe 📦', normal: 'Add to My Playlist' },
+  btnCreateAndImport: { brainrot: 'Spawn new mix with this aura 🧪', normal: 'Create new playlist and import' },
+  lblMergeDivider: { brainrot: 'Or merge vibes with... 🌀', normal: 'Or add to existing playlist' },
 };
 
 export type TermKey = keyof typeof terms;

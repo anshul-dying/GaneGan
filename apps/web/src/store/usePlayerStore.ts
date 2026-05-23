@@ -39,6 +39,7 @@ interface PlayerState {
   setCurrentSong: (song: Song) => void;
   setQueue: (songs: Song[], startIndex?: number) => void;
   addToQueue: (song: Song) => void;
+  addSongsToQueue: (songs: Song[]) => void;
   togglePlay: () => void;
   setIsPlaying: (isPlaying: boolean) => void;
   setVolume: (volume: number) => void;
@@ -117,6 +118,18 @@ export const usePlayerStore = create<PlayerState>()(
           queue: newQueue,
           currentIndex: newIndex,
           currentSong: state.currentSong || song
+        };
+      }),
+
+      addSongsToQueue: (songs) => set((state) => {
+        const filteredSongs = songs.filter(song => !state.queue.some(s => s.id === song.id));
+        if (filteredSongs.length === 0) return {};
+        const newQueue = [...state.queue, ...filteredSongs];
+        const newIndex = state.currentIndex === -1 ? 0 : state.currentIndex;
+        return {
+          queue: newQueue,
+          currentIndex: newIndex,
+          currentSong: state.currentSong || filteredSongs[0]
         };
       }),
 

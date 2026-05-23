@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import SongCard from '@/components/SongCard';
+import SearchResultCard from '@/components/SearchResultCard';
 import { Song } from '@/store/usePlayerStore';
 import { SkeletonGrid } from '@/components/Skeleton';
 import { useTerms } from '@/hooks/useTerms';
@@ -20,7 +21,15 @@ export default function Home() {
     queryFn: () => api.getHomePageData(),
   });
 
-  const isLoading = isTrendingLoading || isLatestLoading;
+  const { data: featuredPlaylists, isLoading: isPlaylistsLoading } = useQuery<any>({
+    queryKey: ['featuredPlaylists'],
+    queryFn: async () => {
+      const data = await api.searchAll('hits');
+      return data?.playlists?.results || [];
+    },
+  });
+
+  const isLoading = isTrendingLoading || isLatestLoading || isPlaylistsLoading;
   const error = trendingError || latestError;
 
   if (isLoading) {
@@ -42,6 +51,17 @@ export default function Home() {
 
   return (
     <div className="flex flex-col space-y-8">
+      {featuredPlaylists && featuredPlaylists.length > 0 && (
+        <section>
+          <h2 className="text-2xl font-extrabold mb-6 text-white">{t('homeFeaturedPlaylists')}</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
+            {featuredPlaylists.slice(0, 10).map((playlist: any) => (
+              <SearchResultCard key={`featured-pl-${playlist.id}`} kind="playlist" item={playlist} />
+            ))}
+          </div>
+        </section>
+      )}
+
       <section>
         <h1 className="text-3xl font-extrabold mb-6 text-white">{t('homeTrending')}</h1>
         <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">

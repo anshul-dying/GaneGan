@@ -1,8 +1,8 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ListMusic, Heart } from 'lucide-react';
+import { ListMusic, Heart, Play, FolderPlus } from 'lucide-react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -11,6 +11,8 @@ import { Song, usePlayerStore } from '@/store/usePlayerStore';
 import { SkeletonList } from '@/components/Skeleton';
 import { useTerms } from '@/hooks/useTerms';
 import { useLibraryStore } from '@/store/useLibraryStore';
+import { useAuthStore } from '@/store/useAuthStore';
+import { AddToPlaylistModal } from '@/components/AddToPlaylistModal';
 
 const PAGE_SIZE = 20;
 
@@ -43,8 +45,10 @@ function PlaylistPageContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { currentSong, queue, setQueue, addToQueue } = usePlayerStore();
+  const { currentSong, queue, setQueue, addToQueue, addSongsToQueue } = usePlayerStore();
   const { toggleLike, isLiked } = useLibraryStore();
+  const { user } = useAuthStore();
+  const [showSaveModal, setShowSaveModal] = useState(false);
   const id = typeof params.id === 'string' ? params.id : '';
   const page = parsePositiveInt(searchParams.get('page'));
   const songId = searchParams.get('songId') ?? '';
@@ -171,11 +175,40 @@ function PlaylistPageContent() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-extrabold text-white">{playlistTitle}</h1>
-        <p className="text-zinc-400 text-sm mt-1">
-          {songs.length} {isBrainrotMode ? "premium bangers in this cook-up" : `${songs.length === 1 ? 'song' : 'songs'}`}
-        </p>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold text-white">{playlistTitle}</h1>
+          <p className="text-zinc-400 text-sm mt-1">
+            {songs.length} {isBrainrotMode ? "premium bangers in this cook-up" : `${songs.length === 1 ? 'song' : 'songs'}`}
+          </p>
+        </div>
+        
+        <div className="flex items-center gap-3">
+          {user && (
+            <button
+              onClick={() => setShowSaveModal(true)}
+              className="flex items-center gap-2 border border-zinc-700 hover:border-zinc-500 bg-zinc-900/40 hover:bg-zinc-800/40 text-white font-bold px-5 py-3 rounded-full hover:scale-105 active:scale-95 transition cursor-pointer"
+              title="Add playlist to my playlist"
+            >
+              <FolderPlus size={18} className="text-zinc-300" />
+              <span>{t('btnSaveToLibrary')}</span>
+            </button>
+          )}
+          <button
+            onClick={() => playSong(songs[0])}
+            className="flex items-center gap-2 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-black font-extrabold px-6 py-3 rounded-full hover:scale-105 active:scale-95 transition shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40 cursor-pointer"
+          >
+            <Play size={18} fill="black" className="text-black" />
+            <span>{t('btnPlayAll')}</span>
+          </button>
+          <button
+            onClick={() => addSongsToQueue(songs)}
+            className="flex items-center gap-2 border border-zinc-700 hover:border-zinc-500 bg-zinc-900/40 hover:bg-zinc-800/40 text-white font-bold px-5 py-3 rounded-full hover:scale-105 active:scale-95 transition cursor-pointer"
+          >
+            <ListMusic size={18} className="text-zinc-300" />
+            <span>{t('btnQueuePlaylist')}</span>
+          </button>
+        </div>
       </div>
       <div className="rounded-lg border border-zinc-800 overflow-hidden">
         {pageSongs.map((song, index) => {
@@ -268,6 +301,13 @@ function PlaylistPageContent() {
             </button>
           </div>
         </div>
+      )}
+      {showSaveModal && (
+        <AddToPlaylistModal
+          songIds={songs.map((s) => s.id)}
+          playlistName={playlistTitle}
+          onClose={() => setShowSaveModal(false)}
+        />
       )}
     </div>
   );

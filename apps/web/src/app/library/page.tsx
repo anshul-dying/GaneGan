@@ -5,12 +5,14 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
 import { Library as LibraryIcon, Heart, PlusCircle, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { buildUrlWithUpdatedParams, parseEnumParam, parsePositiveInt } from '@/lib/urlState';
 import { getAuthHref, getCurrentRelativeUrl } from '@/lib/authRedirect';
 import { CreatePlaylistModal } from '@/components/CreatePlaylistModal';
 import { EmptyState } from '@/components/EmptyState';
 import { useTerms } from '@/hooks/useTerms';
+import { api } from '@/lib/api';
 
 type LibrarySortField = 'title' | 'count';
 type LibraryOrder = 'asc' | 'desc';
@@ -43,6 +45,83 @@ function GuestPrompt({ loginHref }: { loginHref: string }) {
         {t('libraryGuestBtn')}
       </Link>
     </div>
+  );
+}
+
+interface PlaylistCardProps {
+  playlist: { id: string; name: string; songs: { saavnId: string }[] };
+  deletePlaylist: (id: string) => Promise<void>;
+  isBrainrotMode: boolean;
+  t: (key: any) => string;
+}
+
+function PlaylistCard({ playlist, deletePlaylist, isBrainrotMode, t }: PlaylistCardProps) {
+  const [imageUrl, setImageUrl] = useState('');
+
+  useEffect(() => {
+    if (!playlist.songs || playlist.songs.length === 0) return;
+    const firstSongId = playlist.songs[0].saavnId;
+    
+    let active = true;
+    api.getSongDetails(firstSongId).then((songDetail) => {
+      if (!active || !songDetail) return;
+      const images = songDetail.image;
+      const url = Array.isArray(images) && images.length > 0
+        ? String(
+            (images[images.length - 1] as { link?: string; url?: string })?.link ||
+              (images[images.length - 1] as { link?: string; url?: string })?.url ||
+              ''
+          )
+        : '';
+      setImageUrl(url);
+    }).catch((err) => {
+      console.error("Failed to load playlist song image:", err);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [playlist]);
+
+  return (
+    <Link
+      href={`/playlist/${playlist.id}`}
+      className="aspect-square rounded-md flex flex-col justify-end group cursor-pointer shadow-lg hover:shadow-black/50 transition relative overflow-hidden bg-zinc-900 border border-zinc-800"
+    >
+      {imageUrl ? (
+        <>
+          <Image
+            src={imageUrl}
+            alt={playlist.name}
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            className="object-cover absolute inset-0 w-full h-full opacity-40 group-hover:scale-105 group-hover:opacity-60 transition duration-500 z-0"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent z-1" />
+        </>
+      ) : (
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-700 to-cyan-500 z-0" />
+      )}
+
+      <button
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          deletePlaylist(playlist.id);
+        }}
+        className="absolute top-4 right-4 bg-black/60 p-2 rounded-full opacity-0 group-hover:opacity-100 transition duration-300 hover:bg-rose-600 z-10 cursor-pointer"
+        title={`${t('playlistDelete')} 🗑️`}
+      >
+        <Trash2 size={16} className="text-white" />
+      </button>
+
+      <div className="p-6 relative z-10">
+        <h2 className="text-2xl font-bold text-white drop-shadow-md truncate">{playlist.name}</h2>
+        <p className="text-sm text-white/80 font-medium drop-shadow">
+          {playlist.songs.length} {isBrainrotMode ? `rizz banger${playlist.songs.length === 1 ? '' : 's'}` : `song${playlist.songs.length === 1 ? '' : 's'}`}
+        </p>
+      </div>
+    </Link>
   );
 }
 
@@ -193,28 +272,16 @@ function LibraryContent() {
               </div>
             );
           } else {
+            const fullPlaylist = playlists.find((p) => p.id === item.id);
+            if (!fullPlaylist) return null;
             return (
-              <Link
+              <PlaylistCard
                 key={item.id}
-                href={`/playlist/${item.id}`}
-                className="bg-gradient-to-br from-indigo-700 to-cyan-500 aspect-square rounded-md p-6 flex flex-col justify-end group cursor-pointer shadow-lg hover:shadow-black/50 transition relative overflow-hidden"
-              >
-                <button
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    deletePlaylist(item.id);
-                  }}
-                  className="absolute top-4 right-4 bg-white/20 p-2 rounded-full opacity-0 group-hover:opacity-100 transition duration-300 hover:bg-rose-600 z-10 cursor-pointer"
-                  title={`${t('playlistDelete')} 🗑️`}
-                >
-                  <Trash2 size={16} className="text-white" />
-                </button>
-                <h2 className="text-2xl font-bold">{item.title}</h2>
-                <p className="text-sm text-white/80 font-medium">
-                  {item.count} {isBrainrotMode ? `rizz banger${item.count === 1 ? '' : 's'}` : `song${item.count === 1 ? '' : 's'}`}
-                </p>
-              </Link>
+                playlist={fullPlaylist}
+                deletePlaylist={deletePlaylist}
+                isBrainrotMode={isBrainrotMode}
+                t={t}
+              />
             );
           }
         })}

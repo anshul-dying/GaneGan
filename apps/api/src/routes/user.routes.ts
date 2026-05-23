@@ -8,6 +8,7 @@ import {
   getUserPlaylists, 
   getPlaylistById,
   addSongToPlaylist,
+  addSongsToPlaylistBulk,
   deletePlaylist,
   removeSongFromPlaylist,
   updateProfile,
@@ -39,6 +40,7 @@ router.post('/playlists', validate(CreatePlaylistSchema), createPlaylist);
 router.get('/playlists', getUserPlaylists);
 router.get('/playlists/:playlistId', getPlaylistById);
 router.post('/playlists/add', validate(AddSongToPlaylistSchema), addSongToPlaylist);
+router.post('/playlists/bulk-add', addSongsToPlaylistBulk);
 router.delete('/playlists/:playlistId', deletePlaylist);
 router.delete('/playlists/:playlistId/songs/:saavnId', removeSongFromPlaylist);
 
