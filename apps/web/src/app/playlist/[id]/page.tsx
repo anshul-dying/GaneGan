@@ -183,30 +183,31 @@ function PlaylistPageContent() {
           </p>
         </div>
         
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           {user && (
             <button
               onClick={() => setShowSaveModal(true)}
-              className="flex items-center gap-2 border border-zinc-700 hover:border-zinc-500 bg-zinc-900/40 hover:bg-zinc-800/40 text-white font-bold px-5 py-3 rounded-full hover:scale-105 active:scale-95 transition cursor-pointer"
-              title="Add playlist to my playlist"
+              className="flex items-center justify-center gap-2 border border-zinc-700 hover:border-zinc-500 bg-zinc-900/40 hover:bg-zinc-800/40 text-white font-bold p-3 sm:px-5 sm:py-3 rounded-full hover:scale-105 active:scale-95 transition cursor-pointer"
+              title={t('btnSaveToLibrary')}
             >
-              <FolderPlus size={18} className="text-zinc-300" />
-              <span>{t('btnSaveToLibrary')}</span>
+              <FolderPlus size={18} className="text-zinc-300 flex-shrink-0" />
+              <span className="hidden sm:inline">{t('btnSaveToLibrary')}</span>
             </button>
           )}
           <button
             onClick={() => playSong(songs[0])}
-            className="flex items-center gap-2 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-black font-extrabold px-6 py-3 rounded-full hover:scale-105 active:scale-95 transition shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40 cursor-pointer"
+            className="flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-black font-extrabold px-5 py-3 sm:px-6 sm:py-3 rounded-full hover:scale-105 active:scale-95 transition shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40 cursor-pointer"
           >
-            <Play size={18} fill="black" className="text-black" />
+            <Play size={18} fill="black" className="text-black flex-shrink-0" />
             <span>{t('btnPlayAll')}</span>
           </button>
           <button
             onClick={() => addSongsToQueue(songs)}
-            className="flex items-center gap-2 border border-zinc-700 hover:border-zinc-500 bg-zinc-900/40 hover:bg-zinc-800/40 text-white font-bold px-5 py-3 rounded-full hover:scale-105 active:scale-95 transition cursor-pointer"
+            className="flex items-center justify-center gap-2 border border-zinc-700 hover:border-zinc-500 bg-zinc-900/40 hover:bg-zinc-800/40 text-white font-bold p-3 sm:px-5 sm:py-3 rounded-full hover:scale-105 active:scale-95 transition cursor-pointer"
+            title={t('btnQueuePlaylist')}
           >
-            <ListMusic size={18} className="text-zinc-300" />
-            <span>{t('btnQueuePlaylist')}</span>
+            <ListMusic size={18} className="text-zinc-300 flex-shrink-0" />
+            <span className="hidden sm:inline">{t('btnQueuePlaylist')}</span>
           </button>
         </div>
       </div>
@@ -226,12 +227,12 @@ function PlaylistPageContent() {
                   playSong(song);
                 }
               }}
-              className={`w-full flex items-center gap-4 px-4 py-3 text-left border-b last:border-b-0 border-zinc-800 hover:bg-zinc-800/60 transition cursor-pointer ${
+              className={`w-full flex items-center gap-2 sm:gap-4 px-2 sm:px-4 py-3 sm:py-3.5 text-left border-b last:border-b-0 border-zinc-800 hover:bg-zinc-800/60 transition cursor-pointer ${
                 active ? 'bg-zinc-800 ring-1 ring-emerald-500/50' : 'bg-zinc-900/40'
               }`}
             >
-              <span className="w-8 text-zinc-500 text-sm">{rowIndex}</span>
-              <ListMusic size={16} className="text-zinc-500" />
+              <span className="w-6 sm:w-8 text-zinc-500 text-sm text-center flex-shrink-0">{rowIndex}</span>
+              <ListMusic size={16} className="text-zinc-500 flex-shrink-0 hidden sm:block" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{song.name}</p>
                 <div className="truncate text-zinc-400 text-sm">
@@ -254,17 +255,17 @@ function PlaylistPageContent() {
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-2 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
                 <button
                   onClick={() => addToQueue(song)}
-                  className="p-2 text-zinc-400 hover:text-white rounded-full hover:bg-zinc-800 transition"
+                  className="p-1 sm:p-2 text-zinc-400 hover:text-white rounded-full hover:bg-zinc-800 transition"
                   title="Add to queue"
                 >
                   <ListMusic size={18} />
                 </button>
                 <button
                   onClick={() => void toggleLike(song.id)}
-                  className="p-2 rounded-full hover:bg-zinc-800 transition"
+                  className="p-1 sm:p-2 rounded-full hover:bg-zinc-800 transition"
                   title={isLiked(song.id) ? "Unlike" : "Like"}
                 >
                   <Heart

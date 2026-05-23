@@ -117,7 +117,7 @@ export default function MobileHeader() {
       {/* Drawer Content */}
       <div
         className={cn(
-          "lg:hidden fixed inset-y-0 left-0 w-72 bg-zinc-950/95 border-r border-zinc-900/80 shadow-2xl flex flex-col z-[60] transition-transform duration-300 ease-out p-6 overflow-y-auto space-y-6",
+          "lg:hidden fixed inset-y-0 left-0 w-72 bg-zinc-950/95 border-r border-zinc-900/80 shadow-2xl flex flex-col z-[60] transition-transform duration-300 ease-out pt-[calc(env(safe-area-inset-top)+24px)] pb-[calc(env(safe-area-inset-bottom)+24px)] px-6 overflow-y-auto space-y-6",
           isOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >

@@ -33,7 +33,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <MobileHeader />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
-        <main className="flex-1 overflow-y-auto bg-zinc-950/20 backdrop-blur-[2px] p-4 md:p-6 pb-36 md:pb-36 relative z-10">
+        <main className="flex-1 overflow-y-auto bg-zinc-950/20 backdrop-blur-[2px] p-4 md:p-6 pb-[calc(env(safe-area-inset-bottom)+96px)] md:pb-36 relative z-10">
           {children}
         </main>
         <QueueContainer />

@@ -237,20 +237,21 @@ function LikedSongsContent() {
         </div>
         
         {queueSongs.length > 0 && (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <button
               onClick={() => setQueue(queueSongs, 0)}
-              className="flex items-center gap-2 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-black font-extrabold px-6 py-3 rounded-full hover:scale-105 active:scale-95 transition shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40 cursor-pointer"
+              className="flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-black font-extrabold px-5 py-3 sm:px-6 sm:py-3 rounded-full hover:scale-105 active:scale-95 transition shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40 cursor-pointer"
             >
-              <Play size={18} fill="black" className="text-black" />
+              <Play size={18} fill="black" className="text-black flex-shrink-0" />
               <span>{t('btnPlayAll')}</span>
             </button>
             <button
               onClick={() => addSongsToQueue(queueSongs)}
-              className="flex items-center gap-2 border border-zinc-700 hover:border-zinc-500 bg-zinc-900/40 hover:bg-zinc-800/40 text-white font-bold px-5 py-3 rounded-full hover:scale-105 active:scale-95 transition cursor-pointer"
+              className="flex items-center justify-center gap-2 border border-zinc-700 hover:border-zinc-500 bg-zinc-900/40 hover:bg-zinc-800/40 text-white font-bold p-3 sm:px-5 sm:py-3 rounded-full hover:scale-105 active:scale-95 transition cursor-pointer"
+              title={t('btnQueuePlaylist')}
             >
-              <ListMusic size={18} className="text-zinc-300" />
-              <span>{t('btnQueuePlaylist')}</span>
+              <ListMusic size={18} className="text-zinc-300 flex-shrink-0" />
+              <span className="hidden sm:inline">{t('btnQueuePlaylist')}</span>
             </button>
           </div>
         )}

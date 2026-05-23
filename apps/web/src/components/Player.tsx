@@ -366,11 +366,11 @@ const Player = () => {
 
       {/* Mini-Player Layout wrapper — hidden on /visualizer */}
       {!isOnVisualizerPage && (
-      <div className="fixed bottom-6 left-4 lg:left-[280px] right-4 z-40">
+      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+12px)] md:bottom-6 left-3 md:left-[280px] right-3 md:right-6 z-40">
         {/* Compact Mini Player Bar (Tappable on mobile to expand) */}
         <div 
           onClick={() => setIsMaximized(true)}
-          className="h-24 bg-zinc-900/85 border border-zinc-800/60 backdrop-blur-xl rounded-2xl px-4 md:px-6 flex items-center justify-between text-white select-none shadow-2xl relative cursor-pointer lg:cursor-default transition-all duration-500 hover:border-zinc-700/50"
+          className="h-16 lg:h-24 bg-zinc-900/85 border border-zinc-800/60 backdrop-blur-xl rounded-2xl px-4 md:px-6 flex items-center justify-between text-white select-none shadow-2xl relative cursor-pointer lg:cursor-default transition-all duration-500 hover:border-zinc-700/50"
           style={{
             boxShadow: isPlaying
               ? `0 10px 35px -10px hsla(${palette.primaryRaw[0]}, ${palette.primaryRaw[1]}%, ${palette.primaryRaw[2]}%, 0.35), 0 1px 1px rgba(255, 255, 255, 0.05) inset`

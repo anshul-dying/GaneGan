@@ -76,3 +76,13 @@ body {
   animation: breathing-glow 8s ease-in-out infinite;
 }
 
+/* Utility to hide scrollbars while preserving scroll functionality */
+.no-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;             /* Chrome, Safari and Opera */
+}
+
+
