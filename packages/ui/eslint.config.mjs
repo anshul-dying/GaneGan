@@ -6,6 +6,7 @@ export default [
   {
     rules: {
       "import/no-anonymous-default-export": "off",
+      "@next/next/no-html-link-for-pages": "off",
     },
   },
   {

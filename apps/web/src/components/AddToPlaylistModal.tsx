@@ -21,8 +21,13 @@ export const AddToPlaylistModal = ({ songId, songName, songIds, playlistName, on
   const { t, isBrainrotMode } = useTerms();
 
   useEffect(() => {
-    setMounted(true);
-    return () => setMounted(false);
+    let active = true;
+    requestAnimationFrame(() => {
+      if (active) setMounted(true);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleAddToPlaylist = async (playlistId: string) => {

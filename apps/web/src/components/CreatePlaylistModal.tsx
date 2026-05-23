@@ -19,8 +19,13 @@ export function CreatePlaylistModal({ onClose }: CreatePlaylistModalProps) {
   const { t } = useTerms();
 
   useEffect(() => {
-    setMounted(true);
-    return () => setMounted(false);
+    let active = true;
+    requestAnimationFrame(() => {
+      if (active) setMounted(true);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleCreate = async () => {
