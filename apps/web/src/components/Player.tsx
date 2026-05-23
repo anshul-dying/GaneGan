@@ -43,6 +43,7 @@ const Player = () => {
   
   // Mobile YT Music style UI/UX states
   const [isMaximized, setIsMaximized] = useState(false);
+  const [startFlipped, setStartFlipped] = useState(false);
 
   useEffect(() => {
     const handleGlobalMouseUp = () => {
@@ -394,7 +395,10 @@ const Player = () => {
       <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+12px)] md:bottom-6 left-3 md:left-[280px] right-3 md:right-6 z-40">
         {/* Compact Mini Player Bar (Tappable on mobile to expand) */}
         <div 
-          onClick={() => setIsMaximized(true)}
+          onClick={() => {
+            setStartFlipped(false);
+            setIsMaximized(true);
+          }}
           className="h-16 lg:h-24 bg-zinc-900/85 border border-zinc-800/60 backdrop-blur-xl rounded-2xl px-4 md:px-6 flex items-center justify-between text-white select-none shadow-2xl relative cursor-pointer lg:cursor-default transition-all duration-500 hover:border-zinc-700/50"
           style={{
             boxShadow: isPlaying
@@ -589,7 +593,10 @@ const Player = () => {
             <div className="flex lg:hidden items-center space-x-3.5">
               {canLike && (
                 <button
-                  onClick={() => toggleLike(currentSong.id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleLike(currentSong.id);
+                  }}
                   aria-label={isBrainrotMode ? "Rizz up this track (+1000 Aura)" : "Like this track"}
                   title={isLiked(currentSong.id) ? t('playerLikeActive') : t('playerLikeInactive')}
                   className="focus:outline-none p-1 text-zinc-400 hover:text-white transition"
@@ -603,6 +610,17 @@ const Player = () => {
                   />
                 </button>
               )}
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setStartFlipped(true);
+                  setIsMaximized(true);
+                }}
+                title="View Synced Lyrics"
+                className="focus:outline-none p-1 text-zinc-400 hover:text-white transition active:scale-95 duration-150 flex items-center justify-center cursor-pointer"
+              >
+                <span className="text-lg leading-none">🎤</span>
+              </button>
               <button
                 onClick={handleTogglePlay}
                 className="bg-white rounded-full p-2.5 hover:scale-105 active:scale-95 transition cursor-pointer text-black flex items-center justify-center shadow-md focus:outline-none"
@@ -637,6 +655,17 @@ const Player = () => {
                     showQueue ? "text-emerald-400" : "text-zinc-400 hover:text-white"
                   )} 
                 />
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setStartFlipped(true);
+                  setIsMaximized(true);
+                }}
+                title="View Synced Lyrics"
+                className="focus:outline-none flex items-center justify-center p-1 text-zinc-400 hover:text-white transition active:scale-95 duration-150 cursor-pointer"
+              >
+                <span className="text-lg leading-none">🎤</span>
               </button>
               <div className="flex items-center space-x-2 w-32 group" title={isBrainrotMode ? "Aura Level (Volume)" : "Volume"}>
                 <button
@@ -705,7 +734,10 @@ const Player = () => {
           lyricsLoading={lyricsLoading}
           lyricsError={lyricsError}
           activeLyricIndex={activeLyricIndex}
-          onClose={() => setIsMaximized(false)}
+          onClose={() => {
+            setIsMaximized(false);
+            setStartFlipped(false);
+          }}
           onTogglePlay={handleTogglePlay}
           onNext={handleNext}
           onPrevious={handlePrevious}
@@ -723,6 +755,7 @@ const Player = () => {
           onRemoveFromQueue={removeFromQueue}
           onSetQueue={setQueue}
           onToggleBrainrotMode={toggleBrainrotMode}
+          initialFlipped={startFlipped}
         />
       )}
     </>

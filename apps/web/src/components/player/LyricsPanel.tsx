@@ -61,7 +61,10 @@ export const LyricsPanel: React.FC<LyricsPanelProps> = ({
   // Fallback: If lyrics exist but are NOT synced, show scrollable plain text
   if (!currentLyrics.isSynced && currentLyrics.plain) {
     return (
-      <div className="h-full overflow-y-auto pr-2 custom-scrollbar font-bold text-zinc-300 text-lg leading-relaxed whitespace-pre-line py-8 select-text">
+      <div 
+        className="h-full overflow-y-auto pr-2 custom-scrollbar font-black text-white text-lg leading-relaxed whitespace-pre-line py-8 select-text"
+        style={{ textShadow: '0 1px 3px rgba(0, 0, 0, 0.9)' }}
+      >
         {currentLyrics.plain}
       </div>
     );
@@ -91,11 +94,11 @@ export const LyricsPanel: React.FC<LyricsPanelProps> = ({
               color: isActive 
                 ? palette.primary 
                 : isPast 
-                  ? 'rgba(212, 212, 216, 0.4)'
-                  : 'rgba(212, 212, 216, 0.15)',
+                  ? 'rgba(255, 255, 255, 0.45)'
+                  : 'rgba(255, 255, 255, 0.18)',
               textShadow: isActive 
                 ? `0 0 20px ${palette.primary}44, 0 0 2px ${palette.primary}`
-                : 'none'
+                : '0 1px 2px rgba(0, 0, 0, 0.85)'
             }}
           >
             {line.text || '🎵'}

@@ -62,6 +62,7 @@ interface CinematicPlayerProps {
   onRemoveFromQueue: (index: number) => void;
   onSetQueue: (queue: any[], index: number) => void;
   onToggleBrainrotMode: () => void;
+  initialFlipped?: boolean;
 }
 
 export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
@@ -96,13 +97,39 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   onClearQueue,
   onRemoveFromQueue,
   onSetQueue,
-  onToggleBrainrotMode
+  onToggleBrainrotMode,
+  initialFlipped = false
 }) => {
   const [showMobileQueue, setShowMobileQueue] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [prevVolume, setPrevVolume] = useState(volume);
   const [isDraggingWaveform, setIsDraggingWaveform] = useState(false);
-  const [activeTab, setActiveTab] = useState<'queue' | 'lyrics'>('queue');
+  const [activeTab, setActiveTab] = useState<'queue' | 'lyrics'>(initialFlipped ? 'lyrics' : 'queue');
+  const [isFlipped, setIsFlipped] = useState(initialFlipped);
+
+  // Check if screen is mobile/phone (tailored to Tailwind lg break)
+  const [isMobileScreen, setIsMobileScreen] = useState(false);
+
+  useEffect(() => {
+    const checkScreen = () => {
+      setIsMobileScreen(window.innerWidth < 1024);
+    };
+    checkScreen();
+    window.addEventListener('resize', checkScreen);
+    return () => window.removeEventListener('resize', checkScreen);
+  }, []);
+
+  // Synchronized card flip and tab state updater
+  const handleCardFlip = (flipped: boolean) => {
+    if (isMobileScreen) {
+      setIsFlipped(flipped);
+    } else {
+      setIsFlipped(false);
+    }
+    setActiveTab(flipped ? 'lyrics' : 'queue');
+  };
+
+  const shouldShowMobileLyrics = isFlipped && isMobileScreen;
 
   // References for 3D card tilt & direct scale pulse
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -174,7 +201,10 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 w-full h-full z-[55] flex flex-col p-6 md:p-8 lg:p-12 overflow-hidden select-none text-white transition-colors duration-1000 ease-out">
+    <div 
+      className="fixed inset-0 w-full h-full z-[55] flex flex-col p-6 md:p-8 lg:p-12 overflow-hidden select-none text-white transition-all duration-1000 ease-out"
+      style={{ backgroundColor: 'rgba(7, 7, 9, 0.92)' }}
+    >
       {/* 2. Front Content Wrapper */}
       <div className="relative z-10 max-w-xl md:max-w-3xl lg:max-w-6xl xl:max-w-[1360px] w-full mx-auto flex flex-col flex-grow min-h-0">
         
@@ -216,60 +246,121 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           {/* LEFT SIDE: Artwork, Title, Waveform, Controls (cols 1-7) */}
           <div className="lg:col-span-7 flex flex-col justify-between min-h-0">
             
-            {/* Interactive 3D Perspective Cover Art */}
-            <div className="flex-1 flex flex-col justify-center items-center py-6 min-h-0">
-              <div
-                className="perspective-[1000px] cursor-pointer relative"
-                onMouseMove={handleMouseMove}
-                onMouseLeave={handleMouseLeave}
-              >
-                {/* Circular Audio Visualizer halo behind the artwork */}
-                <CircularVisualizer
-                  audioRef={audioRef}
-                  palette={palette}
-                  isPlaying={isPlaying}
-                />
-
-                <motion.div
-                  ref={cardRef}
-                  style={{
-                    rotateX: rotateX,
-                    rotateY: rotateY,
-                    transformStyle: 'preserve-3d',
-                  }}
-                  animate={!isDraggingWaveform ? {
-                    y: [-6, 6, -6],
-                  } : { y: 0 }}
-                  transition={{
-                    duration: 6,
-                    repeat: Infinity,
-                    ease: "easeInOut"
-                  }}
-                  className="relative w-56 h-56 xs:w-64 xs:h-64 sm:w-76 sm:h-76 md:w-84 md:h-84 lg:w-[360px] lg:h-[360px] xl:w-[410px] xl:h-[410px] rounded-[2rem] bg-zinc-950 overflow-hidden"
-                >
-                  {/* Subtle dynamic scale wrapper pulsed directly */}
-                  <div 
-                    ref={artworkPulseRef}
-                    className="w-full h-full transition-shadow duration-100 ease-out"
-                    style={{ transformStyle: 'preserve-3d' }}
+            {/* Interactive Cover Art or Spotify-style Full-screen Mobile Lyrics */}
+            <div className="flex-1 flex flex-col justify-center items-stretch py-4 min-h-0 w-full relative">
+              <AnimatePresence mode="wait">
+                {!shouldShowMobileLyrics ? (
+                  // Artwork View
+                  <motion.div
+                    key="artwork-view"
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.22, ease: "easeOut" }}
+                    className="flex-grow flex flex-col justify-center items-center relative"
                   >
-                    {imageUrl ? (
-                      <Image
-                        src={imageUrl}
-                        alt={currentSong.name}
-                        fill
-                        sizes="(max-width: 640px) 250px, (max-width: 1024px) 350px, 450px"
-                        className="object-cover transition-transform duration-500 hover:scale-105"
-                        priority
+                    <div
+                      className="perspective-[1000px] cursor-pointer relative"
+                      onMouseMove={handleMouseMove}
+                      onMouseLeave={handleMouseLeave}
+                    >
+                      {/* Circular Audio Visualizer halo behind the artwork */}
+                      <CircularVisualizer
+                        audioRef={audioRef}
+                        palette={palette}
+                        isPlaying={isPlaying}
                       />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-zinc-700 bg-zinc-900/50">
-                        <ListMusic size={64} className="opacity-35" />
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              </div>
+
+                      <motion.div
+                        ref={cardRef}
+                        style={{
+                          rotateX: rotateX,
+                          rotateY: rotateY,
+                          transformStyle: 'preserve-3d',
+                        }}
+                        animate={{
+                          y: !isDraggingWaveform ? [-6, 6, -6] : 0,
+                        }}
+                        transition={{
+                          y: { duration: 6, repeat: Infinity, ease: "easeInOut" }
+                        }}
+                        className="relative w-56 h-56 xs:w-64 xs:h-64 sm:w-76 sm:h-76 md:w-84 md:h-84 lg:w-[360px] lg:h-[360px] xl:w-[410px] xl:h-[410px] rounded-[2rem] bg-zinc-950 shadow-2xl overflow-hidden cursor-pointer"
+                        onClick={() => {
+                          if (isMobileScreen) handleCardFlip(true);
+                        }}
+                      >
+                        <div 
+                          ref={artworkPulseRef}
+                          className="w-full h-full relative"
+                        >
+                          {imageUrl ? (
+                            <Image
+                              src={imageUrl}
+                              alt={currentSong.name}
+                              fill
+                              sizes="(max-width: 640px) 250px, (max-width: 1024px) 350px, 450px"
+                              className="object-cover"
+                              priority
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-zinc-700 bg-zinc-900/50">
+                              <ListMusic size={64} className="opacity-35" />
+                            </div>
+                          )}
+
+                          {/* Floating Glassmorphic Lyrics Badge (Mobile Only) */}
+                          {isMobileScreen && (
+                            <div className="absolute bottom-4 right-4 z-20">
+                              <div
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleCardFlip(true);
+                                }}
+                                className="flex items-center gap-1.5 px-3 py-1.5 bg-black/50 hover:bg-black/75 border border-white/10 rounded-full text-[10px] font-black uppercase tracking-wider text-zinc-300 hover:text-white transition duration-300 backdrop-blur-md cursor-pointer active:scale-95 shadow-lg"
+                              >
+                                <span>🎤 Lyrics</span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </motion.div>
+                    </div>
+                  </motion.div>
+                ) : (
+                  // Large Full-screen Mobile Synced Lyrics (Like Spotify)
+                  <motion.div
+                    key="lyrics-view"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 20 }}
+                    transition={{ duration: 0.25, ease: "easeOut" }}
+                    className="flex-grow flex flex-col justify-between min-h-0 w-full px-4"
+                  >
+                    {/* Header bar on top of the lyrics panel */}
+                    <div className="flex items-center justify-between pb-3 border-b border-white/5 flex-shrink-0">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-zinc-400">🎤 Karaoke Mode</span>
+                      <button
+                        onClick={() => handleCardFlip(false)}
+                        className="text-[9px] font-black uppercase tracking-wider px-3.5 py-1 bg-white/5 hover:bg-white/10 rounded-full text-zinc-300 hover:text-white transition cursor-pointer"
+                      >
+                        📷 Cover Art
+                      </button>
+                    </div>
+
+                    {/* Scrollable lyrics panel taking up the entire cover art region */}
+                    <div className="flex-1 min-h-0 relative">
+                      <LyricsPanel 
+                        currentLyrics={currentLyrics}
+                        activeLyricIndex={activeLyricIndex}
+                        lyricsLoading={lyricsLoading}
+                        lyricsError={lyricsError}
+                        onSeek={onSeek}
+                        palette={palette}
+                      />
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* Atmospheric Slide-Up Typography Block */}
@@ -417,7 +508,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 ) : <div className="w-10" />}
 
                 {/* Dynamic Glassmorphic Volume Controller */}
-                <div className="flex items-center space-x-2.5 bg-white/5 border border-white/5 rounded-full px-4 py-1.5 backdrop-blur-md">
+                <div className="hidden lg:flex items-center space-x-2.5 bg-white/5 border border-white/5 rounded-full px-4 py-1.5 backdrop-blur-md">
                   <button 
                     onClick={handleMuteToggle}
                     className="text-zinc-400 hover:text-white cursor-pointer active:scale-95 transition-transform"
@@ -439,10 +530,14 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 <div className="lg:hidden flex items-center space-x-2">
                   <button
                     onClick={() => {
-                      setActiveTab('lyrics');
-                      setShowMobileQueue(true);
+                      handleCardFlip(!isFlipped);
                     }}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-white/5 border border-white/5 hover:bg-white/10 active:scale-95 rounded-full transition text-[11px] font-bold text-zinc-300 cursor-pointer"
+                    className={cn(
+                      "flex items-center gap-1.5 px-3.5 py-1.5 border active:scale-95 rounded-full transition text-[11px] font-bold cursor-pointer",
+                      isFlipped 
+                        ? "border-emerald-500/50 text-emerald-400 bg-emerald-500/10 shadow-[0_0_8px_rgba(16,185,129,0.2)]" 
+                        : "border-white/5 bg-white/5 text-zinc-300 hover:text-white"
+                    )}
                   >
                     <span>🎤 Lyrics</span>
                   </button>
@@ -472,7 +567,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             {/* Glassmorphic Tab Bar */}
             <div className="flex items-center space-x-1 bg-black/25 p-1 rounded-2xl mb-4 relative z-10 border border-white/5">
               <button
-                onClick={() => setActiveTab('queue')}
+                onClick={() => {
+                  handleCardFlip(false);
+                }}
                 className={cn(
                   "flex-1 text-center py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-300",
                   activeTab === 'queue' ? "bg-white/10 text-emerald-400 shadow-md" : "text-zinc-400 hover:text-white"
@@ -481,7 +578,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 Up Next ({queue.length})
               </button>
               <button
-                onClick={() => setActiveTab('lyrics')}
+                onClick={() => {
+                  handleCardFlip(true);
+                }}
                 className={cn(
                   "flex-1 text-center py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-300",
                   activeTab === 'lyrics' ? "bg-white/10 text-emerald-400 shadow-md" : "text-zinc-400 hover:text-white"
@@ -663,7 +762,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 {/* Mobile Tab bar inside Bottom Sheet */}
                 <div className="flex items-center space-x-1 bg-black/25 p-1 rounded-2xl border border-white/5 w-[90%] max-w-sm">
                   <button
-                    onClick={() => setActiveTab('queue')}
+                    onClick={() => handleCardFlip(false)}
                     className={cn(
                       "flex-1 text-center py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-300",
                       activeTab === 'queue' ? "bg-white/10 text-emerald-400 shadow-md" : "text-zinc-400 hover:text-white"
@@ -672,7 +771,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                     Up Next ({queue.length})
                   </button>
                   <button
-                    onClick={() => setActiveTab('lyrics')}
+                    onClick={() => handleCardFlip(true)}
                     className={cn(
                       "flex-1 text-center py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-300",
                       activeTab === 'lyrics' ? "bg-white/10 text-emerald-400 shadow-md" : "text-zinc-400 hover:text-white"
@@ -796,10 +895,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                         activeLyricIndex={activeLyricIndex}
                         lyricsLoading={lyricsLoading}
                         lyricsError={lyricsError}
-                        onSeek={(time) => {
-                          onSeek(time);
-                          setShowMobileQueue(false);
-                        }}
+                        onSeek={onSeek}
                         palette={palette}
                       />
                     </motion.div>
