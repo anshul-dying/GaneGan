@@ -85,4 +85,10 @@ body {
   display: none;             /* Chrome, Safari and Opera */
 }
 
+/* Mask utility to smoothly fade out content at the top and bottom scroll edges */
+.mask-fade-edges {
+  mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
+}
+
 

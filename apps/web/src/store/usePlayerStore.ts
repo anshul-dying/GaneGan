@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import axios from 'axios';
+import { lyricsCache } from '@/lib/lyricsCache';
 
 export interface Song {
   id: string;
@@ -23,6 +25,11 @@ export interface Song {
   url: string;
 }
 
+export interface LyricLine {
+  time: number; // in seconds
+  text: string;
+}
+
 interface PlayerState {
   currentSong: Song | null;
   isPlaying: boolean;
@@ -36,6 +43,14 @@ interface PlayerState {
   previousVolume: number;
   isBrainrotMode: boolean;
   audioElement: HTMLAudioElement | null;
+  currentLyrics: {
+    lines: LyricLine[];
+    plain: string | null;
+    isSynced: boolean;
+  } | null;
+  lyricsLoading: boolean;
+  lyricsError: string | null;
+  activeLyricIndex: number;
   setCurrentSong: (song: Song) => void;
   setQueue: (songs: Song[], startIndex?: number) => void;
   addToQueue: (song: Song) => void;
@@ -54,6 +69,8 @@ interface PlayerState {
   toggleQueue: () => void;
   toggleBrainrotMode: () => void;
   setAudioElement: (element: HTMLAudioElement | null) => void;
+  fetchLyrics: (song: Song) => Promise<void>;
+  setActiveLyricIndex: (index: number) => void;
 }
 
 export const usePlayerStore = create<PlayerState>()(
@@ -71,9 +88,170 @@ export const usePlayerStore = create<PlayerState>()(
       showQueue: false,
       isBrainrotMode: true,
       audioElement: null,
+      currentLyrics: null,
+      lyricsLoading: false,
+      lyricsError: null,
+      activeLyricIndex: -1,
 
       setAudioElement: (element) => set({ audioElement: element }),
       toggleBrainrotMode: () => set((state) => ({ isBrainrotMode: !state.isBrainrotMode })),
+      setActiveLyricIndex: (index) => set({ activeLyricIndex: index }),
+      fetchLyrics: async (song) => {
+        set({ lyricsLoading: true, lyricsError: null, currentLyrics: null, activeLyricIndex: -1 });
+        try {
+          const cached = await lyricsCache.get(song.id);
+          if (cached) {
+            set({
+              currentLyrics: {
+                lines: cached.lines,
+                plain: cached.plain,
+                isSynced: cached.isSynced
+              },
+              lyricsLoading: false
+            });
+            return;
+          }
+
+          const durationSec = parseDuration(song.duration);
+          if (song.name && durationSec > 0) {
+            // Clean track title: strip "(From ...)", "[Remix]", etc., strip " - Single", and strip feature suffixes
+            const cleanedTrack = song.name
+              .replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '') // remove contents of parentheses/brackets
+              .replace(/\s*-\s*.*$/, '') // remove dash suffixes
+              .replace(/\s+(feat|ft|featuring)\.?\s+.*$/i, '') // remove feature suffixes
+              .trim();
+
+            // Extract artist query: prioritize structured song.artists.primary array, fallback to song.primaryArtists string
+            let artistQuery = '';
+            if (song.artists?.primary && song.artists.primary.length > 0) {
+              artistQuery = song.artists.primary[0].name;
+            } else if (song.primaryArtists) {
+              artistQuery = song.primaryArtists;
+            }
+
+            // Clean artist name: take the first primary artist
+            const cleanedArtist = artistQuery
+              ? artistQuery.split(/, | & | and |;/)[0].trim()
+              : '';
+
+            try {
+              // Tier 1: Exact match using cleaned metadata
+              if (cleanedArtist) {
+                const { data: lrcData } = await axios.get('https://lrclib.net/api/get', {
+                  params: {
+                    track_name: cleanedTrack,
+                    artist_name: cleanedArtist,
+                    duration: durationSec
+                  },
+                  timeout: 3000
+                });
+
+                if (lrcData && (lrcData.syncedLyrics || lrcData.plainLyrics)) {
+                  const parsedLines = lrcData.syncedLyrics ? parseLRC(lrcData.syncedLyrics) : [];
+                  const result = {
+                    lines: parsedLines,
+                    plain: lrcData.plainLyrics || null,
+                    isSynced: !!lrcData.syncedLyrics
+                  };
+
+                  await lyricsCache.set(song.id, result);
+                  set({ currentLyrics: result, lyricsLoading: false });
+                  return;
+                }
+              }
+            } catch (err) {
+              console.warn('LRCLIB exact lookup missed, trying Tier 2 (structured search):', err);
+            }
+
+            // Tier 2: Lenient structured search if exact match fails
+            try {
+              if (cleanedArtist) {
+                const searchRes = await axios.get('https://lrclib.net/api/search', {
+                  params: {
+                    track_name: cleanedTrack,
+                    artist_name: cleanedArtist
+                  },
+                  timeout: 3000
+                });
+
+                if (searchRes.data && Array.isArray(searchRes.data) && searchRes.data.length > 0) {
+                  // Find match closest to track duration (within a threshold of 12 seconds)
+                  const matchedRecord = searchRes.data.find((item: any) => 
+                    Math.abs(item.duration - durationSec) <= 12
+                  );
+
+                  if (matchedRecord && (matchedRecord.syncedLyrics || matchedRecord.plainLyrics)) {
+                    const parsedLines = matchedRecord.syncedLyrics ? parseLRC(matchedRecord.syncedLyrics) : [];
+                    const result = {
+                      lines: parsedLines,
+                      plain: matchedRecord.plainLyrics || null,
+                      isSynced: !!matchedRecord.syncedLyrics
+                    };
+
+                    await lyricsCache.set(song.id, result);
+                    set({ currentLyrics: result, lyricsLoading: false });
+                    return;
+                  }
+                }
+              }
+            } catch (searchErr) {
+              console.warn('LRCLIB structured search fallback missed, trying Tier 3 (general query):', searchErr);
+            }
+
+            // Tier 3: General query search (super lenient, e.g. "Track Artist")
+            try {
+              const queryStr = cleanedArtist ? `${cleanedTrack} ${cleanedArtist}` : cleanedTrack;
+              const generalRes = await axios.get('https://lrclib.net/api/search', {
+                params: { q: queryStr },
+                timeout: 3000
+              });
+
+              if (generalRes.data && Array.isArray(generalRes.data) && generalRes.data.length > 0) {
+                // Find match closest to track duration (within 12 seconds)
+                const matchedRecord = generalRes.data.find((item: any) => 
+                  Math.abs(item.duration - durationSec) <= 12
+                );
+
+                if (matchedRecord && (matchedRecord.syncedLyrics || matchedRecord.plainLyrics)) {
+                  const parsedLines = matchedRecord.syncedLyrics ? parseLRC(matchedRecord.syncedLyrics) : [];
+                  const result = {
+                    lines: parsedLines,
+                    plain: matchedRecord.plainLyrics || null,
+                    isSynced: !!matchedRecord.syncedLyrics
+                  };
+
+                  await lyricsCache.set(song.id, result);
+                  set({ currentLyrics: result, lyricsLoading: false });
+                  return;
+                }
+              }
+            } catch (generalErr) {
+              console.warn('LRCLIB general search missed:', generalErr);
+            }
+          }
+
+          try {
+            const saavnApiUrl = process.env.NEXT_PUBLIC_SAAVN_API;
+            const { data: saavnRes } = await axios.get(`${saavnApiUrl}/songs/${song.id}/lyrics`, { timeout: 3000 });
+            if (saavnRes?.data?.lyrics) {
+              const result = {
+                lines: [],
+                plain: saavnRes.data.lyrics,
+                isSynced: false
+              };
+              await lyricsCache.set(song.id, result);
+              set({ currentLyrics: result, lyricsLoading: false });
+              return;
+            }
+          } catch (err) {
+            console.warn('Saavn plain-lyrics client-side fetch missed:', err);
+          }
+
+          set({ currentLyrics: null, lyricsLoading: false });
+        } catch (e) {
+          set({ lyricsError: 'Unable to load lyrics', lyricsLoading: false });
+        }
+      },
 
       removeFromQueue: (index: number) => set((state) => {
         const newQueue = [...state.queue];
@@ -220,3 +398,41 @@ export const usePlayerStore = create<PlayerState>()(
     }
   )
 );
+
+export function parseLRC(lrcText: string): LyricLine[] {
+  const lines = lrcText.split('\n');
+  const result: LyricLine[] = [];
+  const timeRegex = /\[(\d+):(\d+)(?:\.(\d+))?\]/;
+
+  for (const line of lines) {
+    const match = timeRegex.exec(line);
+    if (match) {
+      const minutes = parseInt(match[1], 10);
+      const seconds = parseInt(match[2], 10);
+      const ms = match[3] ? parseInt(match[3].padEnd(3, '0').substring(0, 3), 10) : 0;
+      const timeInSeconds = minutes * 60 + seconds + ms / 1000;
+      const text = line.replace(timeRegex, '').trim();
+      result.push({ time: timeInSeconds, text });
+    }
+  }
+
+  return result.sort((a, b) => a.time - b.time);
+}
+
+export function parseDuration(duration: string | number): number {
+  if (!duration) return 0;
+  if (typeof duration === 'number') return duration;
+  
+  // Handle MM:SS format
+  if (duration.includes(':')) {
+    const parts = duration.split(':');
+    if (parts.length === 2) {
+      return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+    } else if (parts.length === 3) {
+      return parseInt(parts[0], 10) * 3600 + parseInt(parts[1], 10) * 60 + parseInt(parts[2], 10);
+    }
+  }
+  
+  const parsed = parseFloat(duration);
+  return isNaN(parsed) ? 0 : Math.round(parsed);
+}

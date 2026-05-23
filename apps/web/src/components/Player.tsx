@@ -21,7 +21,8 @@ const Player = () => {
     currentSong, isPlaying, togglePlay, volume, next, previous, 
     setVolume, setIsPlaying, shuffle, toggleShuffle, repeat, 
     cycleRepeat, toggleQueue, showQueue, isMuted, toggleMute, setQueue, toggleBrainrotMode,
-    clearQueue, removeFromQueue, queue, currentIndex, setAudioElement
+    clearQueue, removeFromQueue, queue, currentIndex, setAudioElement,
+    currentLyrics, lyricsLoading, lyricsError, activeLyricIndex, fetchLyrics, setActiveLyricIndex
   } = usePlayerStore();
   const { toggleLike, isLiked, fetchLikedSongs } = useLibraryStore();
   const { t, isBrainrotMode } = useTerms();
@@ -271,6 +272,12 @@ const Player = () => {
   }, [currentSong, isPlaying, setIsPlaying, volume]);
 
   useEffect(() => {
+    if (currentSong) {
+      void fetchLyrics(currentSong);
+    }
+  }, [currentSong, fetchLyrics]);
+
+  useEffect(() => {
     if (audioRef.current) {
       audioRef.current.volume = volume;
     }
@@ -278,7 +285,25 @@ const Player = () => {
 
   const onTimeUpdate = () => {
     if (audioRef.current) {
-      setProgress(audioRef.current.currentTime);
+      const time = audioRef.current.currentTime;
+      setProgress(time);
+
+      if (currentLyrics?.isSynced && currentLyrics.lines.length > 0) {
+        let activeIndex = -1;
+        const lines = currentLyrics.lines;
+
+        for (let i = 0; i < lines.length; i++) {
+          if (time >= lines[i].time) {
+            activeIndex = i;
+          } else {
+            break;
+          }
+        }
+        
+        if (activeIndex !== activeLyricIndex) {
+          setActiveLyricIndex(activeIndex);
+        }
+      }
     }
   };
 
@@ -676,6 +701,10 @@ const Player = () => {
           isBrainrotMode={isBrainrotMode}
           palette={palette}
           audioRef={audioRef}
+          currentLyrics={currentLyrics}
+          lyricsLoading={lyricsLoading}
+          lyricsError={lyricsError}
+          activeLyricIndex={activeLyricIndex}
           onClose={() => setIsMaximized(false)}
           onTogglePlay={handleTogglePlay}
           onNext={handleNext}

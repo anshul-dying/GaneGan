@@ -25,6 +25,7 @@ import { ColorPalette } from '../../hooks/useColorPalette';
 import { getAudioFrequencyData } from '../../hooks/useAudioAnalysis';
 import { WaveformProgress } from './WaveformProgress';
 import { CircularVisualizer } from './CircularVisualizer';
+import { LyricsPanel } from './LyricsPanel';
 
 interface CinematicPlayerProps {
   currentSong: any;
@@ -42,6 +43,11 @@ interface CinematicPlayerProps {
   isBrainrotMode: boolean;
   palette: ColorPalette;
   audioRef: React.RefObject<HTMLAudioElement | null>;
+
+  currentLyrics: any;
+  lyricsLoading: boolean;
+  lyricsError: string | null;
+  activeLyricIndex: number;
 
   onClose: () => void;
   onTogglePlay: () => void;
@@ -74,6 +80,10 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   isBrainrotMode,
   palette,
   audioRef,
+  currentLyrics,
+  lyricsLoading,
+  lyricsError,
+  activeLyricIndex,
   onClose,
   onTogglePlay,
   onNext,
@@ -92,6 +102,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const [isMuted, setIsMuted] = useState(false);
   const [prevVolume, setPrevVolume] = useState(volume);
   const [isDraggingWaveform, setIsDraggingWaveform] = useState(false);
+  const [activeTab, setActiveTab] = useState<'queue' | 'lyrics'>('queue');
 
   // References for 3D card tilt & direct scale pulse
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -424,19 +435,33 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   />
                 </div>
 
-                {/* Mobile Up Next Pill Button */}
-                <button
-                  onClick={() => setShowMobileQueue(true)}
-                  className="lg:hidden flex items-center gap-1.5 px-4 py-1.5 bg-white/5 border border-white/5 hover:bg-white/10 active:scale-95 rounded-full transition text-[11px] font-bold text-zinc-300"
-                >
-                  <ListMusic size={14} className="text-emerald-400" />
-                  <span>Queue</span>
-                </button>
+                {/* Mobile Tab Triggers */}
+                <div className="lg:hidden flex items-center space-x-2">
+                  <button
+                    onClick={() => {
+                      setActiveTab('lyrics');
+                      setShowMobileQueue(true);
+                    }}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-white/5 border border-white/5 hover:bg-white/10 active:scale-95 rounded-full transition text-[11px] font-bold text-zinc-300 cursor-pointer"
+                  >
+                    <span>🎤 Lyrics</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setActiveTab('queue');
+                      setShowMobileQueue(true);
+                    }}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-white/5 border border-white/5 hover:bg-white/10 active:scale-95 rounded-full transition text-[11px] font-bold text-zinc-300 cursor-pointer"
+                  >
+                    <ListMusic size={12} className="text-emerald-400" />
+                    <span>Queue</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* RIGHT SIDE: Translucent Glassmorphic Dedicated Desktop Queue (cols 8-12, Hidden on Mobile/Tablet) */}
+          {/* RIGHT SIDE: Translucent Glassmorphic Dedicated Desktop Control Center (cols 8-12, Hidden on Mobile/Tablet) */}
           <div className="hidden lg:flex lg:col-span-5 flex-col min-h-0 bg-white/[0.03] border border-white/10 rounded-[2rem] p-6 backdrop-blur-xl shadow-2xl relative overflow-hidden">
             {/* Ambient inner card glow */}
             <div 
@@ -444,114 +469,163 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               style={{ background: palette.primary, opacity: 0.15 }}
             />
 
-            {/* Desktop Queue Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-4 relative z-10">
-              <h3 className="font-extrabold text-sm tracking-wider uppercase flex items-center gap-2">
-                <ListMusic size={16} className="text-emerald-400" />
-                <span>{isBrainrotMode ? "Rizzler's Lineup" : "Queue / Up Next"}</span>
-              </h3>
-              {queue.length > 0 && (
-                <button
-                  onClick={onClearQueue}
-                  className="text-[10px] tracking-wider uppercase font-black text-zinc-400 hover:text-rose-400 transition cursor-pointer"
-                >
-                  Clear Queue
-                </button>
-              )}
+            {/* Glassmorphic Tab Bar */}
+            <div className="flex items-center space-x-1 bg-black/25 p-1 rounded-2xl mb-4 relative z-10 border border-white/5">
+              <button
+                onClick={() => setActiveTab('queue')}
+                className={cn(
+                  "flex-1 text-center py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-300",
+                  activeTab === 'queue' ? "bg-white/10 text-emerald-400 shadow-md" : "text-zinc-400 hover:text-white"
+                )}
+              >
+                Up Next ({queue.length})
+              </button>
+              <button
+                onClick={() => setActiveTab('lyrics')}
+                className={cn(
+                  "flex-1 text-center py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-300",
+                  activeTab === 'lyrics' ? "bg-white/10 text-emerald-400 shadow-md" : "text-zinc-400 hover:text-white"
+                )}
+              >
+                🎤 Karaoke Lyrics
+              </button>
             </div>
 
-            {/* Scrollable Queue Body */}
-            <div className="flex-1 overflow-y-auto pr-1 space-y-2 custom-scrollbar relative z-10">
-              {queue.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full p-8 text-center text-zinc-500">
-                  <ListMusic size={40} className="mb-3 opacity-20 text-emerald-500" />
-                  <p className="font-bold text-zinc-400 text-sm">Queue is empty</p>
-                  <p className="text-xs text-zinc-500 mt-2 max-w-[200px] leading-relaxed">
-                    {isBrainrotMode 
-                      ? "Add some fire content to the Sigma Vault first." 
-                      : "Add tracks from the search panel or your playlists."}
-                  </p>
-                </div>
-              ) : (
-                <AnimatePresence initial={false}>
-                  {queue.map((song, index) => {
-                    const isCurrent = index === currentIndex;
-                    const songImg = song.image?.[0] ? (song.image[song.image.length - 1]?.link || song.image[song.image.length - 1]?.url || '') : '';
-                    
-                    return (
-                      <motion.div
-                        key={`cinematic-queue-${song.id}-${index}`}
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -20 }}
-                        transition={{ duration: 0.2 }}
-                        className={cn(
-                          "flex items-center gap-3 p-2 rounded-2xl transition duration-200 group/item relative overflow-hidden border",
-                          isCurrent 
-                            ? "bg-white/[0.08] border-white/10 shadow-lg" 
-                            : "bg-transparent border-transparent hover:bg-white/[0.04] hover:border-white/5"
-                        )}
-                      >
-                        {/* Dynamic background bar indicator */}
-                        {isCurrent && (
-                          <div 
-                            className="absolute left-0 top-0 bottom-0 w-1 rounded-full"
-                            style={{ backgroundColor: palette.primary }}
-                          />
-                        )}
-
-                        {/* Song Cover Art */}
-                        <div 
-                          onClick={() => onSetQueue(queue, index)}
-                          className="relative w-10 h-10 flex-shrink-0 bg-zinc-900 rounded-lg overflow-hidden cursor-pointer"
-                        >
-                          {songImg ? (
-                            <Image 
-                              src={songImg} 
-                              alt={song.name} 
-                              fill 
-                              className="object-cover"
-                              sizes="40px"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-zinc-500">
-                              <ListMusic size={14} />
-                            </div>
-                          )}
-                          <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover/item:opacity-100 transition duration-150">
-                            <Play size={12} fill="white" className="text-white ml-0.5" />
-                          </div>
-                        </div>
-
-                        {/* Title & Artist */}
-                        <div 
-                          onClick={() => onSetQueue(queue, index)}
-                          className="flex-1 min-w-0 cursor-pointer"
-                        >
-                          <p className={cn(
-                            "text-xs font-bold truncate group-hover/item:text-emerald-400 transition-colors",
-                            isCurrent ? "text-emerald-400" : "text-white"
-                          )}>
-                            {song.name}
-                          </p>
-                          <p className="text-[10px] text-zinc-400 truncate mt-0.5 font-semibold">
-                            {song.primaryArtists}
-                          </p>
-                        </div>
-
-                        {/* Remove from queue */}
+            {/* Pane rendering */}
+            <div className="flex-1 overflow-hidden relative z-10 flex flex-col min-h-0">
+              <AnimatePresence mode="wait">
+                {activeTab === 'queue' ? (
+                  <motion.div
+                    key="queue-pane"
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 10 }}
+                    transition={{ duration: 0.2 }}
+                    className="flex-1 overflow-y-auto pr-1 space-y-2 custom-scrollbar flex flex-col min-h-0"
+                  >
+                    {/* Desktop Queue Header */}
+                    <div className="flex items-center justify-between pb-3 border-b border-white/5 mb-3">
+                      <h3 className="font-extrabold text-[10px] tracking-wider uppercase flex items-center gap-2 text-zinc-400">
+                        <ListMusic size={12} className="text-emerald-400" />
+                        <span>{isBrainrotMode ? "Rizzler's Lineup" : "Queue / Up Next"}</span>
+                      </h3>
+                      {queue.length > 0 && (
                         <button
-                          onClick={() => onRemoveFromQueue(index)}
-                          className="p-1.5 opacity-0 group-hover/item:opacity-100 hover:text-rose-500 text-zinc-500 active:scale-95 transition cursor-pointer"
-                          title="Remove from queue"
+                          onClick={onClearQueue}
+                          className="text-[9px] tracking-wider uppercase font-black text-zinc-400 hover:text-rose-400 transition cursor-pointer"
                         >
-                          <Trash2 size={14} />
+                          Clear Queue
                         </button>
-                      </motion.div>
-                    );
-                  })}
-                </AnimatePresence>
-              )}
+                      )}
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto space-y-2 custom-scrollbar">
+                      {queue.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center h-full p-8 text-center text-zinc-500">
+                          <ListMusic size={40} className="mb-3 opacity-20 text-emerald-500" />
+                          <p className="font-bold text-zinc-400 text-sm">Queue is empty</p>
+                          <p className="text-xs text-zinc-500 mt-2 max-w-[200px] leading-relaxed">
+                            {isBrainrotMode 
+                              ? "Add some fire content to the Sigma Vault first." 
+                              : "Add tracks from the search panel or your playlists."}
+                          </p>
+                        </div>
+                      ) : (
+                        queue.map((song, index) => {
+                          const isCurrent = index === currentIndex;
+                          const songImg = song.image?.[0] ? (song.image[song.image.length - 1]?.link || song.image[song.image.length - 1]?.url || '') : '';
+                          
+                          return (
+                            <motion.div
+                              key={`cinematic-queue-${song.id}-${index}`}
+                              initial={{ opacity: 0, x: 20 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              exit={{ opacity: 0, x: -20 }}
+                              transition={{ duration: 0.2 }}
+                              className={cn(
+                                "flex items-center gap-3 p-2 rounded-2xl transition duration-200 group/item relative overflow-hidden border",
+                                isCurrent 
+                                  ? "bg-white/[0.08] border-white/10 shadow-lg" 
+                                  : "bg-transparent border-transparent hover:bg-white/[0.04] hover:border-white/5"
+                              )}
+                            >
+                              {isCurrent && (
+                                <div 
+                                  className="absolute left-0 top-0 bottom-0 w-1 rounded-full"
+                                  style={{ backgroundColor: palette.primary }}
+                                />
+                              )}
+
+                              <div 
+                                onClick={() => onSetQueue(queue, index)}
+                                className="relative w-10 h-10 flex-shrink-0 bg-zinc-900 rounded-lg overflow-hidden cursor-pointer"
+                              >
+                                {songImg ? (
+                                  <Image 
+                                    src={songImg} 
+                                    alt={song.name} 
+                                    fill 
+                                    className="object-cover"
+                                    sizes="40px"
+                                  />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center text-zinc-500">
+                                    <ListMusic size={14} />
+                                  </div>
+                                )}
+                                <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover/item:opacity-100 transition duration-150">
+                                  <Play size={12} fill="white" className="text-white ml-0.5" />
+                                </div>
+                              </div>
+
+                              <div 
+                                onClick={() => onSetQueue(queue, index)}
+                                className="flex-1 min-w-0 cursor-pointer"
+                              >
+                                <p className={cn(
+                                  "text-xs font-bold truncate group-hover/item:text-emerald-400 transition-colors",
+                                  isCurrent ? "text-emerald-400" : "text-white"
+                                )}>
+                                  {song.name}
+                                </p>
+                                <p className="text-[10px] text-zinc-400 truncate mt-0.5 font-semibold">
+                                  {song.primaryArtists}
+                                </p>
+                              </div>
+
+                              <button
+                                onClick={() => onRemoveFromQueue(index)}
+                                className="p-1.5 opacity-0 group-hover/item:opacity-100 hover:text-rose-500 text-zinc-500 active:scale-95 transition cursor-pointer"
+                                title="Remove from queue"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </motion.div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="lyrics-pane"
+                    initial={{ opacity: 0, x: 10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -10 }}
+                    transition={{ duration: 0.2 }}
+                    className="h-full flex flex-col min-h-0"
+                  >
+                    <LyricsPanel 
+                      currentLyrics={currentLyrics}
+                      activeLyricIndex={activeLyricIndex}
+                      lyricsLoading={lyricsLoading}
+                      lyricsError={lyricsError}
+                      onSeek={onSeek}
+                      palette={palette}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
 
@@ -580,113 +654,157 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               className="fixed inset-x-0 bottom-0 top-20 bg-zinc-950/90 backdrop-blur-2xl rounded-t-[2.5rem] border-t border-white/10 shadow-2xl flex flex-col z-[59] overflow-hidden"
             >
               {/* Grab Handle Header */}
-              <div className="flex flex-col items-center pt-3 pb-4 border-b border-white/5">
+              <div className="flex flex-col items-center pt-3 pb-3 border-b border-white/5 flex-shrink-0">
                 <div 
                   onClick={() => setShowMobileQueue(false)}
                   className="w-12 h-1 bg-zinc-700 hover:bg-zinc-500 rounded-full cursor-pointer transition mb-4" 
                 />
-                <div className="flex items-center justify-between w-full px-6">
-                  <h3 className="font-extrabold text-sm tracking-wider uppercase flex items-center gap-2">
-                    <ListMusic size={16} className="text-emerald-400" />
-                    <span>{isBrainrotMode ? "Rizzler's Lineup" : "Queue / Up Next"}</span>
-                  </h3>
-                  <div className="flex items-center gap-3">
-                    {queue.length > 0 && (
-                      <button
-                        onClick={onClearQueue}
-                        className="text-xs font-black text-zinc-400 hover:text-rose-400 transition cursor-pointer"
-                      >
-                        Clear
-                      </button>
+                
+                {/* Mobile Tab bar inside Bottom Sheet */}
+                <div className="flex items-center space-x-1 bg-black/25 p-1 rounded-2xl border border-white/5 w-[90%] max-w-sm">
+                  <button
+                    onClick={() => setActiveTab('queue')}
+                    className={cn(
+                      "flex-1 text-center py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-300",
+                      activeTab === 'queue' ? "bg-white/10 text-emerald-400 shadow-md" : "text-zinc-400 hover:text-white"
                     )}
-                    <button
-                      onClick={() => setShowMobileQueue(false)}
-                      className="p-1 hover:bg-white/5 rounded-full transition cursor-pointer text-zinc-400 hover:text-white"
-                    >
-                      <X size={18} />
-                    </button>
-                  </div>
+                  >
+                    Up Next ({queue.length})
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('lyrics')}
+                    className={cn(
+                      "flex-1 text-center py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-300",
+                      activeTab === 'lyrics' ? "bg-white/10 text-emerald-400 shadow-md" : "text-zinc-400 hover:text-white"
+                    )}
+                  >
+                    🎤 Lyrics
+                  </button>
                 </div>
               </div>
 
-              {/* Scrollable sheet content */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-2 pb-12">
-                {queue.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-full p-8 text-center text-zinc-500">
-                    <ListMusic size={40} className="mb-3 opacity-20 text-emerald-500" />
-                    <p className="font-bold text-zinc-400">Queue is empty</p>
-                    <p className="text-xs text-zinc-500 mt-1">
-                      {isBrainrotMode 
-                        ? "Add some fire content to the Sigma Vault first." 
-                        : "Add tracks from the search panel or your playlists."}
-                    </p>
-                  </div>
-                ) : (
-                  queue.map((song, index) => {
-                    const isCurrent = index === currentIndex;
-                    const songImg = song.image?.[0] ? (song.image[song.image.length - 1]?.link || song.image[song.image.length - 1]?.url || '') : '';
-                    
-                    return (
-                      <div
-                        key={`mobile-cinematic-queue-${song.id}-${index}`}
-                        className={cn(
-                          "flex items-center gap-3 p-2 rounded-2xl transition duration-200 border",
-                          isCurrent 
-                            ? "bg-white/[0.08] border-white/10" 
-                            : "bg-transparent border-transparent active:bg-white/[0.03]"
+              {/* Tabbed Sheet Content */}
+              <div className="flex-1 overflow-hidden p-4 relative flex flex-col min-h-0">
+                <AnimatePresence mode="wait">
+                  {activeTab === 'queue' ? (
+                    <motion.div
+                      key="mobile-queue-pane"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.2 }}
+                      className="flex-1 overflow-y-auto space-y-2 custom-scrollbar flex flex-col min-h-0"
+                    >
+                      <div className="flex items-center justify-between pb-2 border-b border-white/5 mb-2">
+                        <span className="text-[10px] font-black text-zinc-400 tracking-wider uppercase">
+                          {isBrainrotMode ? "Rizzler's Lineup" : "Queue / Up Next"}
+                        </span>
+                        {queue.length > 0 && (
+                          <button
+                            onClick={onClearQueue}
+                            className="text-[10px] font-black text-zinc-400 hover:text-rose-400 transition cursor-pointer"
+                          >
+                            Clear
+                          </button>
                         )}
-                      >
-                        <div 
-                          onClick={() => {
-                            onSetQueue(queue, index);
-                            setShowMobileQueue(false);
-                          }}
-                          className="relative w-10 h-10 flex-shrink-0 bg-zinc-900 rounded-lg overflow-hidden cursor-pointer"
-                        >
-                          {songImg ? (
-                            <Image 
-                              src={songImg} 
-                              alt={song.name} 
-                              fill 
-                              className="object-cover"
-                              sizes="40px"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-zinc-500">
-                              <ListMusic size={14} />
-                            </div>
-                          )}
-                        </div>
-
-                        <div 
-                          onClick={() => {
-                            onSetQueue(queue, index);
-                            setShowMobileQueue(false);
-                          }}
-                          className="flex-1 min-w-0 cursor-pointer"
-                        >
-                          <p className={cn(
-                            "text-xs font-bold truncate",
-                            isCurrent ? "text-emerald-400" : "text-white"
-                          )}>
-                            {song.name}
-                          </p>
-                          <p className="text-[10px] text-zinc-400 truncate mt-0.5 font-semibold">
-                            {song.primaryArtists}
-                          </p>
-                        </div>
-
-                        <button
-                          onClick={() => onRemoveFromQueue(index)}
-                          className="p-1.5 hover:text-rose-500 text-zinc-500 active:scale-95 transition cursor-pointer animate-none"
-                          title="Remove from queue"
-                        >
-                          <Trash2 size={14} />
-                        </button>
                       </div>
-                    );
-                  })
-                )}
+
+                      <div className="flex-1 overflow-y-auto space-y-2 custom-scrollbar pb-12">
+                        {queue.length === 0 ? (
+                          <div className="flex flex-col items-center justify-center h-full p-8 text-center text-zinc-500">
+                            <ListMusic size={40} className="mb-3 opacity-20 text-emerald-500" />
+                            <p className="font-bold text-zinc-400">Queue is empty</p>
+                          </div>
+                        ) : (
+                          queue.map((song, index) => {
+                            const isCurrent = index === currentIndex;
+                            const songImg = song.image?.[0] ? (song.image[song.image.length - 1]?.link || song.image[song.image.length - 1]?.url || '') : '';
+                            
+                            return (
+                              <div
+                                key={`mobile-cinematic-queue-${song.id}-${index}`}
+                                className={cn(
+                                  "flex items-center gap-3 p-2 rounded-2xl transition duration-200 border",
+                                  isCurrent 
+                                    ? "bg-white/[0.08] border-white/10" 
+                                    : "bg-transparent border-transparent active:bg-white/[0.03]"
+                                )}
+                              >
+                                <div 
+                                  onClick={() => {
+                                    onSetQueue(queue, index);
+                                    setShowMobileQueue(false);
+                                  }}
+                                  className="relative w-10 h-10 flex-shrink-0 bg-zinc-900 rounded-lg overflow-hidden cursor-pointer"
+                                >
+                                  {songImg ? (
+                                    <Image 
+                                      src={songImg} 
+                                      alt={song.name} 
+                                      fill 
+                                      className="object-cover"
+                                      sizes="40px"
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full flex items-center justify-center text-zinc-500">
+                                      <ListMusic size={14} />
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div 
+                                  onClick={() => {
+                                    onSetQueue(queue, index);
+                                    setShowMobileQueue(false);
+                                  }}
+                                  className="flex-1 min-w-0 cursor-pointer"
+                                >
+                                  <p className={cn(
+                                    "text-xs font-bold truncate",
+                                    isCurrent ? "text-emerald-400" : "text-white"
+                                  )}>
+                                    {song.name}
+                                  </p>
+                                  <p className="text-[10px] text-zinc-400 truncate mt-0.5 font-semibold">
+                                    {song.primaryArtists}
+                                  </p>
+                                </div>
+
+                                <button
+                                  onClick={() => onRemoveFromQueue(index)}
+                                  className="p-1.5 hover:text-rose-500 text-zinc-500 active:scale-95 transition cursor-pointer"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="mobile-lyrics-pane"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.2 }}
+                      className="flex-1 min-h-0 flex flex-col h-full"
+                    >
+                      <LyricsPanel 
+                        currentLyrics={currentLyrics}
+                        activeLyricIndex={activeLyricIndex}
+                        lyricsLoading={lyricsLoading}
+                        lyricsError={lyricsError}
+                        onSeek={(time) => {
+                          onSeek(time);
+                          setShowMobileQueue(false);
+                        }}
+                        palette={palette}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </motion.div>
           </>

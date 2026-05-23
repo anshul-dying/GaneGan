@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { 
   Play, Pause, SkipBack, SkipForward, Repeat, Shuffle, 
   Volume2, VolumeX, Maximize2, Minimize2, ChevronLeft, 
-  Activity, Sliders, Palette, Music
+  Activity, Sliders, Palette, Music, ListMusic
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -22,7 +22,7 @@ export default function VisualizerPage() {
   const { 
     currentSong, isPlaying, togglePlay, volume, next, previous, 
     setVolume, repeat, cycleRepeat, shuffle, toggleShuffle,
-    audioElement
+    audioElement, showQueue, toggleQueue
   } = usePlayerStore();
   const { t, isBrainrotMode } = useTerms();
   
@@ -856,8 +856,22 @@ export default function VisualizerPage() {
               </button>
             </div>
 
-            {/* Repeat & Volume controls */}
+            {/* Repeat, Queue & Volume controls */}
             <div className="flex items-center gap-4">
+              <button 
+                onClick={toggleQueue}
+                title={isBrainrotMode ? "Rizzler's Lineup (Queue)" : "Queue"}
+                className="p-1 focus:outline-none cursor-pointer"
+              >
+                <ListMusic 
+                  size={18} 
+                  className={cn(
+                    "transition hover:scale-110",
+                    showQueue ? "text-emerald-400 font-bold" : "text-zinc-400 hover:text-white"
+                  )} 
+                />
+              </button>
+
               <button 
                 onClick={cycleRepeat}
                 title={isBrainrotMode ? "Mew Mode 🤫 (Repeat)" : "Repeat"}
