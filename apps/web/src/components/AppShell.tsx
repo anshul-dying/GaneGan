@@ -7,7 +7,7 @@ import MobileHeader from '@/components/MobileHeader';
 import { QueueContainer } from '@/components/QueueContainer';
 
 // Routes where the full immersive experience replaces the standard shell
-const IMMERSIVE_ROUTES = ['/visualizer'];
+const IMMERSIVE_ROUTES = ['/visualizer', '/onboarding'];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

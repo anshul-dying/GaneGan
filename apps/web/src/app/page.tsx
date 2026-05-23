@@ -48,7 +48,7 @@ export default function Home() {
       const languages = user?.preferredLanguages || [];
       const artists = user?.preferredArtists || [];
       
-      let pooledSongs: Song[] = [];
+      const pooledSongs: Song[] = [];
       const seenIds = new Set<string>();
 
       // 1. Fetch songs for preferred artists
@@ -135,7 +135,7 @@ export default function Home() {
                 </h2>
               </div>
               <Link 
-                href="/settings"
+                href="/onboarding"
                 className="text-xs text-zinc-400 hover:text-emerald-400 transition"
               >
                 {isBrainrotMode ? "Refine Taste ⚙️" : "Adjust Preferences ⚙️"}
@@ -156,6 +156,7 @@ export default function Home() {
                     song={song} 
                     songs={personalizedSongs} 
                     index={index} 
+                    priority={index < 5}
                   />
                 ))}
               </div>
@@ -177,7 +178,7 @@ export default function Home() {
               </p>
             </div>
             <Link
-              href="/settings"
+              href="/onboarding"
               className="bg-emerald-500 text-black font-extrabold px-8 py-3 rounded-full hover:scale-105 transition shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40 text-center flex-shrink-0 text-sm cursor-pointer"
             >
               {isBrainrotMode ? "Curate My Vibes" : "Personalize Now"}
@@ -206,6 +207,7 @@ export default function Home() {
               song={song} 
               songs={trendingSongs} 
               index={index} 
+              priority={!hasPreferences && index < 5}
             />
           ))}
         </div>

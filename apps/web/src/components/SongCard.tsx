@@ -14,9 +14,10 @@ interface SongCardProps {
   song: Song;
   songs?: Song[];
   index?: number;
+  priority?: boolean;
 }
 
-const SongCard = ({ song, songs, index }: SongCardProps) => {
+const SongCard = ({ song, songs, index, priority }: SongCardProps) => {
   const { addToQueue, setCurrentSong, setQueue, isPlaying, currentSong, togglePlay } = usePlayerStore();
   const { toggleLike, isLiked } = useLibraryStore();
   const [showAddToPlaylist, setShowAddToPlaylist] = useState(false);
@@ -52,6 +53,7 @@ const SongCard = ({ song, songs, index }: SongCardProps) => {
               fill
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               className="object-cover"
+              priority={priority}
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-zinc-800 text-zinc-500">

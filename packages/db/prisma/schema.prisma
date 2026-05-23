@@ -53,3 +53,36 @@ model PlaylistSong {
 
   @@unique([playlistId, saavnId])
 }
+
+model OnboardingLanguage {
+  id        String             @id
+  name      String
+  native    String
+  category  String             // Popular, Regional, Global
+  artists   OnboardingArtist[]
+  createdAt DateTime           @default(now())
+}
+
+model OnboardingArtist {
+  id         String             @id @default(uuid())
+  name       String             @unique
+  avatar     String
+  category   String             // Trending, Legends, New Gen
+  languageId String
+  language   OnboardingLanguage @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  createdAt  DateTime           @default(now())
+}
+
+model OnboardingGenre {
+  id        String   @id
+  name      String
+  gradient  String   // Tailwind CSS gradient class
+  createdAt DateTime @default(now())
+}
+
+model OnboardingMood {
+  id        String   @id
+  name      String
+  gradient  String   // HSL background gradient class
+  createdAt DateTime @default(now())
+}

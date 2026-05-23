@@ -6,7 +6,8 @@ import { usePlayerStore } from '@/store/usePlayerStore';
 import { useTerms } from '@/hooks/useTerms';
 import { api } from '@/lib/api';
 import { useRouter } from 'next/navigation';
-import { User, Lock, AlertTriangle, Sparkles } from 'lucide-react';
+import Link from 'next/link';
+import { User, Lock, AlertTriangle, Sparkles, Wand2 } from 'lucide-react';
 import { UpdateProfileSchema, UpdatePasswordSchema } from '@repo/contracts';
 
 export default function SettingsPage() {
@@ -17,16 +18,12 @@ export default function SettingsPage() {
   
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
-  const [preferredLanguages, setPreferredLanguages] = useState<string[]>(user?.preferredLanguages || []);
-  const [preferredArtists, setPreferredArtists] = useState<string[]>(user?.preferredArtists || []);
-  const [newArtist, setNewArtist] = useState('');
   
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   
   const [profileLoading, setProfileLoading] = useState(false);
-  const [tasteLoading, setTasteLoading] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -37,10 +34,10 @@ export default function SettingsPage() {
     if (!user) {
       router.push('/login');
     } else {
+      // eslint-disable-next-line
       setName(user.name || '');
+      // eslint-disable-next-line
       setEmail(user.email || '');
-      setPreferredLanguages(user.preferredLanguages || []);
-      setPreferredArtists(user.preferredArtists || []);
     }
   }, [user, router]);
 
@@ -53,6 +50,9 @@ export default function SettingsPage() {
     setProfileLoading(true);
     setMessage(null);
     try {
+      const preferredLanguages = user.preferredLanguages || [];
+      const preferredArtists = user.preferredArtists || [];
+      
       // Client-side validation
       const validation = UpdateProfileSchema.safeParse({ name, email, preferredLanguages, preferredArtists });
       if (!validation.success) {
@@ -69,34 +69,6 @@ export default function SettingsPage() {
     } finally {
       setProfileLoading(false);
     }
-  };
-
-  const handleUpdateTaste = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setTasteLoading(true);
-    setMessage(null);
-    try {
-      const updatedUser = await api.updateProfile(name, email, preferredLanguages, preferredArtists);
-      updateUser(updatedUser);
-      setMessage({ type: 'success', text: 'Personalized music taste updated successfully' });
-    } catch (err: any) {
-      setMessage({ type: 'error', text: err.response?.data?.message || 'Failed to update music taste' });
-    } finally {
-      setTasteLoading(false);
-    }
-  };
-
-  const handleAddArtist = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const artist = newArtist.trim();
-    if (artist && !preferredArtists.includes(artist)) {
-      setPreferredArtists([...preferredArtists, artist]);
-    }
-    setNewArtist('');
-  };
-
-  const handleRemoveArtist = (artistToRemove: string) => {
-    setPreferredArtists(preferredArtists.filter(artist => artist !== artistToRemove));
   };
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
@@ -225,118 +197,34 @@ export default function SettingsPage() {
       </section>
 
       {/* Music Taste & Personalization Section */}
-      <section className="bg-zinc-900/40 border border-zinc-800 rounded-lg overflow-hidden backdrop-blur-md">
-        <div className="p-6 border-b border-zinc-800 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Sparkles className="text-emerald-400 animate-pulse" />
-            <h2 className="text-xl font-semibold text-white">
-              {isBrainrotMode ? "Vibe Curation & Music Taste" : "Music Taste & Personalization"}
-            </h2>
+      <section className="bg-zinc-900/20 border border-zinc-800 rounded-2xl overflow-hidden backdrop-blur-md relative p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 glass-panel">
+        <div className="absolute top-0 right-0 -mr-24 -mt-24 w-80 h-80 bg-purple-500/10 rounded-full blur-[100px] pointer-events-none breathing-glow" />
+        
+        <div className="space-y-2 relative z-10">
+          <div className="flex items-center gap-2">
+            <Wand2 className="w-5 h-5 text-purple-400 animate-pulse" />
+            <span className="text-[10px] sm:text-xs uppercase tracking-widest font-black text-purple-400">High-Aura Taste Synthesizer</span>
           </div>
+          <h2 className="text-xl sm:text-2xl font-black text-white">
+            {isBrainrotMode ? "Sigma Audio Personalizer 🔮" : "Dynamic Music Personalization"}
+          </h2>
+          <p className="text-xs sm:text-sm text-zinc-400 max-w-xl leading-relaxed">
+            {isBrainrotMode 
+              ? "Re-tune your music dials, follow top artists, pick genres & mood gradients, and compile a brand-new synthesized audio universe." 
+              : "Re-run our full-scale visual personalization flow to adjust your languages, artists, visual genres, and situational moods to instantly rebuild your homepage mixes."
+            }
+          </p>
         </div>
-        <form onSubmit={handleUpdateTaste} className="p-6 space-y-6">
-          {/* Preferred Languages */}
-          <div className="space-y-3">
-            <h3 className="text-base font-semibold text-white">
-              {isBrainrotMode ? "Select Music Aura Dialects (Languages)" : "Preferred Music Languages"}
-            </h3>
-            <p className="text-xs text-zinc-400">
-              Customize which language tracks show up in your recommendations and mixes on the homepage shelf.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-1">
-              {['Hindi', 'English', 'Punjabi', 'Telugu', 'Tamil', 'Kannada', 'Marathi', 'Gujarati', 'Bengali', 'Bhojpuri', 'Malayalam', 'Odia', 'Rajasthani', 'Haryanvi', 'Assamese', 'Urdu', 'Sanskrit', 'Arabic', 'Spanish', 'French', 'Korean', 'Japanese'].map((lang) => {
-                const isSelected = preferredLanguages.includes(lang);
-                return (
-                  <button
-                    key={lang}
-                    type="button"
-                    onClick={() => {
-                      if (isSelected) {
-                        setPreferredLanguages(preferredLanguages.filter(l => l !== lang));
-                      } else {
-                        setPreferredLanguages([...preferredLanguages, lang]);
-                      }
-                    }}
-                    className={`px-4 py-2 rounded-full text-xs font-semibold border transition cursor-pointer select-none ${
-                      isSelected
-                        ? 'bg-emerald-500 text-black border-transparent font-bold shadow-[0_0_10px_rgba(16,185,129,0.25)] hover:scale-[1.03]'
-                        : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700 hover:text-white'
-                    }`}
-                  >
-                    {lang}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
 
-          {/* Preferred Artists */}
-          <div className="space-y-3">
-            <h3 className="text-base font-semibold text-white">
-              {isBrainrotMode ? "Sigma Chef Creators (Favorite Artists)" : "Favorite Artists"}
-            </h3>
-            <p className="text-xs text-zinc-400">
-              Type the names of your favorite artists and press Enter or click Add to curate your recommendation shelf.
-            </p>
-            <div className="flex gap-2 max-w-md">
-              <input
-                type="text"
-                value={newArtist}
-                onChange={(e) => setNewArtist(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddArtist();
-                  }
-                }}
-                placeholder={isBrainrotMode ? "Add a legendary artist..." : "e.g. Arijit Singh, Taylor Swift"}
-                className="flex-1 bg-zinc-800 border border-zinc-700 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-500/50 text-sm text-white"
-              />
-              <button
-                type="button"
-                onClick={() => handleAddArtist()}
-                className="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white text-sm px-4 py-2 rounded-md font-bold transition cursor-pointer"
-              >
-                Add
-              </button>
-            </div>
-
-            {/* Favorite Artists Tags Grid */}
-            {preferredArtists.length > 0 ? (
-              <div className="flex flex-wrap gap-2 pt-2">
-                {preferredArtists.map((artist) => (
-                  <div
-                    key={artist}
-                    className="bg-zinc-800/80 border border-zinc-700 rounded-full px-3 py-1.5 text-xs text-zinc-200 flex items-center gap-2 shadow-sm"
-                  >
-                    <span>{artist}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveArtist(artist)}
-                      className="w-4 h-4 rounded-full bg-zinc-700 hover:bg-rose-600 hover:text-white flex items-center justify-center text-[10px] font-bold transition cursor-pointer"
-                      title={`Remove ${artist}`}
-                    >
-                      &times;
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-zinc-500 italic pt-1">No favorite artists added yet.</p>
-            )}
-          </div>
-
-          {/* Submit button */}
-          <div className="pt-2">
-            <button
-              type="submit"
-              disabled={tasteLoading}
-              className="bg-emerald-500 text-black font-extrabold px-6 py-2.5 rounded-full hover:scale-105 transition disabled:opacity-50 shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/30 cursor-pointer"
-            >
-              {tasteLoading ? 'Saving Taste...' : 'Save Taste Preferences'}
-            </button>
-          </div>
-        </form>
+        <Link
+          href="/onboarding"
+          className="relative group bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-extrabold px-8 py-3.5 rounded-full hover:scale-105 transition-all duration-300 shadow-lg shadow-purple-500/20 hover:shadow-purple-500/40 text-center flex-shrink-0 text-sm cursor-pointer z-10"
+        >
+          <span className="relative z-10 flex items-center justify-center gap-2">
+            {isBrainrotMode ? "Synthesize My Aura ✨" : "Tune Taste Profile ✨"}
+          </span>
+          <div className="absolute inset-0 rounded-full bg-gradient-to-r from-purple-500 to-indigo-500 blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        </Link>
       </section>
 
 

@@ -7,6 +7,7 @@ import { rateLimit } from 'express-rate-limit';
 
 import authRoutes from './routes/auth.routes';
 import userRoutes from './routes/user.routes';
+import onboardingRoutes from './routes/onboarding.routes';
 
 const app = express();
 app.set('trust proxy', 1); // Trust first proxy (Render)
@@ -36,6 +37,7 @@ app.use(globalLimiter);
 
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/user', userRoutes);
+app.use('/api/onboarding', onboardingRoutes);
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', message: 'Backend is running' });

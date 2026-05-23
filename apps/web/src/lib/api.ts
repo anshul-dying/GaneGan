@@ -91,6 +91,11 @@ export const api = {
     return data.data.results;
   },
 
+  async getOnboardingMetadata() {
+    const { data } = await axios.get(`${BACKEND_URL}/onboarding/meta`);
+    return data;
+  },
+
   async updateProfile(name?: string, email?: string, preferredLanguages?: string[], preferredArtists?: string[]) {
     const token = getAuthToken();
     const { data } = await axios.patch(
