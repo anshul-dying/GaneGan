@@ -54,5 +54,44 @@ vi.mock('lucide-react', () => {
     Trash2: Icon,
     PlusCircle: Icon,
     Plus: Icon,
+    Check: Icon,
+    HelpCircle: Icon,
+    X: Icon,
+    Compass: Icon,
+    Users: Icon,
+    Sliders: Icon,
+    Music: Icon,
+    ArrowRight: Icon,
+    ArrowLeft: Icon,
+  };
+});
+
+// Mock framer-motion to return standard React elements in tests to prevent duplicate React context errors
+vi.mock('framer-motion', () => {
+  const dummyComponent = (tagName: string) => {
+    const Component = React.forwardRef(({ children, ...props }: any, ref: any) => {
+      // Remove framer-motion specific props that are not valid HTML attributes
+      const {
+        variants,
+        initial,
+        animate,
+        exit,
+        whileHover,
+        transition,
+        ...htmlProps
+      } = props;
+      return React.createElement(tagName, { ref, ...htmlProps }, children);
+    });
+    Component.displayName = `motion.${tagName}`;
+    return Component;
+  };
+
+  return {
+    __esModule: true,
+    motion: {
+      div: dummyComponent('div'),
+      span: dummyComponent('span'),
+    },
+    AnimatePresence: ({ children }: any) => React.createElement(React.Fragment, null, children),
   };
 });

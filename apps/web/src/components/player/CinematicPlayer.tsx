@@ -107,6 +107,14 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const [activeTab, setActiveTab] = useState<'queue' | 'lyrics'>(initialFlipped ? 'lyrics' : 'queue');
   const [isFlipped, setIsFlipped] = useState(initialFlipped);
 
+  // Format seconds to mm:ss
+  const formatTime = (time: number) => {
+    if (isNaN(time) || time < 0) return '0:00';
+    const minutes = Math.floor(time / 60);
+    const seconds = Math.floor(time % 60);
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  };
+
   // Check if screen is mobile/phone (tailored to Tailwind lg break)
   const [isMobileScreen, setIsMobileScreen] = useState(false);
 
@@ -157,6 +165,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
   // Pulse cover art directly via requestAnimationFrame loop (runs on GPU)
   useEffect(() => {
+    if (isMobileScreen) return; // Completely disable cover art pulsing on mobile/phone screens for maximum performance!
+
     let active = true;
     const pulseTick = () => {
       if (!active) return;
@@ -179,7 +189,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     return () => {
       active = false;
     };
-  }, [audioRef]);
+  }, [audioRef, isMobileScreen]);
 
   const handleMuteToggle = () => {
     if (isMuted) {
@@ -265,11 +275,13 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                       onMouseLeave={handleMouseLeave}
                     >
                       {/* Circular Audio Visualizer halo behind the artwork */}
-                      <CircularVisualizer
-                        audioRef={audioRef}
-                        palette={palette}
-                        isPlaying={isPlaying}
-                      />
+                      {!isMobileScreen && (
+                        <CircularVisualizer
+                          audioRef={audioRef}
+                          palette={palette}
+                          isPlaying={isPlaying}
+                        />
+                      )}
 
                       <motion.div
                         ref={cardRef}
@@ -279,7 +291,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                           transformStyle: 'preserve-3d',
                         }}
                         animate={{
-                          y: !isDraggingWaveform ? [-6, 6, -6] : 0,
+                          y: !isDraggingWaveform && !isMobileScreen ? [-6, 6, -6] : 0,
                         }}
                         transition={{
                           y: { duration: 6, repeat: Infinity, ease: "easeInOut" }
@@ -404,17 +416,63 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               </AnimatePresence>
             </div>
 
-            {/* Premium Procedural Waveform Progress */}
+            {/* Premium Procedural Waveform Progress / Simple Seeker on Mobile */}
             <div className="w-full px-2 mb-6">
-              <WaveformProgress
-                songId={currentSong.id}
-                songTitle={currentSong.name}
-                progress={progress}
-                duration={duration}
-                palette={palette}
-                onSeek={onSeek}
-                onDragStateChange={setIsDraggingWaveform}
-              />
+              {isMobileScreen ? (
+                <div className="w-full flex flex-col space-y-2 select-none px-1">
+                  {/* Slim simple timeline bar */}
+                  <div className="relative w-full h-2 flex items-center group/slider">
+                    <input
+                      type="range"
+                      min="0"
+                      max={duration || 0}
+                      value={progress}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        onSeek(val);
+                      }}
+                      onMouseDown={() => setIsDraggingWaveform(true)}
+                      onMouseUp={() => setIsDraggingWaveform(false)}
+                      onTouchStart={() => setIsDraggingWaveform(true)}
+                      onTouchEnd={() => setIsDraggingWaveform(false)}
+                      className="absolute w-full h-2 opacity-0 cursor-pointer z-10"
+                    />
+                    {/* Underlay rail */}
+                    <div className="w-full h-[3px] bg-white/10 rounded-full" />
+                    {/* Active progress rail with glowing gradient */}
+                    <div 
+                      className="absolute left-0 h-[3px] rounded-full pointer-events-none"
+                      style={{ 
+                        width: `${duration > 0 ? (progress / duration) * 100 : 0}%`,
+                        background: `linear-gradient(to right, ${palette.primary}, ${palette.secondary})`,
+                        boxShadow: `0 0 6px ${palette.primary}`
+                      }} 
+                    />
+                    {/* Slider Knob (Thumb) */}
+                    <div 
+                      className="absolute w-3 h-3 bg-white rounded-full pointer-events-none -translate-x-1/2 shadow-md transition-transform duration-100 scale-100 group-hover/slider:scale-125"
+                      style={{ 
+                        left: `${duration > 0 ? (progress / duration) * 100 : 0}%`,
+                      }} 
+                    />
+                  </div>
+                  {/* Time Display */}
+                  <div className="flex items-center justify-between text-[11px] font-bold text-zinc-400/80 px-0.5">
+                    <span>{formatTime(progress)}</span>
+                    <span>{formatTime(duration)}</span>
+                  </div>
+                </div>
+              ) : (
+                <WaveformProgress
+                  songId={currentSong.id}
+                  songTitle={currentSong.name}
+                  progress={progress}
+                  duration={duration}
+                  palette={palette}
+                  onSeek={onSeek}
+                  onDragStateChange={setIsDraggingWaveform}
+                />
+              )}
             </div>
 
             {/* Immersive Audio-Reactive Controls Panel */}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { getAudioFrequencyData } from '../../hooks/useAudioAnalysis';
 import { ColorPalette } from '../../hooks/useColorPalette';
@@ -31,6 +31,18 @@ export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   
+  // Check if screen is mobile/phone
+  const [isMobileScreen, setIsMobileScreen] = useState(false);
+
+  useEffect(() => {
+    const checkScreen = () => {
+      setIsMobileScreen(window.innerWidth < 1024);
+    };
+    checkScreen();
+    window.addEventListener('resize', checkScreen);
+    return () => window.removeEventListener('resize', checkScreen);
+  }, []);
+
   // Mouse position tracking with damping (lerp)
   const mouseRef = useRef({ x: typeof window !== 'undefined' ? window.innerWidth / 2 : 500, y: typeof window !== 'undefined' ? window.innerHeight / 2 : 500 });
   const targetMouseRef = useRef({ x: typeof window !== 'undefined' ? window.innerWidth / 2 : 500, y: typeof window !== 'undefined' ? window.innerHeight / 2 : 500 });
@@ -40,16 +52,20 @@ export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({
 
   // Monitor mouse movements
   useEffect(() => {
+    if (isMobileScreen) return; // Exit early on mobile to disable mouse move listeners
+
     const handleMouseMove = (e: MouseEvent) => {
       targetMouseRef.current = { x: e.clientX, y: e.clientY };
     };
 
     window.addEventListener('mousemove', handleMouseMove);
     return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, []);
+  }, [isMobileScreen]);
 
   // Set up high-performance Canvas particle system & reactive animations
   useEffect(() => {
+    if (isMobileScreen) return; // Exit early on mobile to disable particle math and canvas tickers!
+
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -191,7 +207,21 @@ export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({
       cancelAnimationFrame(animationId);
       window.removeEventListener('resize', resizeCanvas);
     };
-  }, [palette, audioRef]);
+  }, [palette, audioRef, isMobileScreen]);
+
+  if (isMobileScreen) {
+    return (
+      <div
+        ref={containerRef}
+        className={`fixed inset-0 w-full h-full overflow-hidden select-none pointer-events-none transition-colors duration-1000 ease-out ${
+          isMaximized ? 'z-[54]' : 'z-[-1]'
+        }`}
+        style={{
+          background: `linear-gradient(to bottom, rgba(${palette.primaryRaw[0]}, ${palette.primaryRaw[1]}%, ${palette.primaryRaw[2]}%, 0.15) 0%, ${palette.secondary} 100%)`,
+        }}
+      />
+    );
+  }
 
   // Interpolated slow background morphing gradients
   return (

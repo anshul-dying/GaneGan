@@ -17,7 +17,21 @@ export const CircularVisualizer: React.FC<CircularVisualizerProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
+  // Check if screen is mobile/phone
+  const [isMobileScreen, setIsMobileScreen] = React.useState(false);
+
   useEffect(() => {
+    const checkScreen = () => {
+      setIsMobileScreen(window.innerWidth < 1024);
+    };
+    checkScreen();
+    window.addEventListener('resize', checkScreen);
+    return () => window.removeEventListener('resize', checkScreen);
+  }, []);
+
+  useEffect(() => {
+    if (isMobileScreen) return; // Exit early on mobile screen
+
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -211,7 +225,9 @@ export const CircularVisualizer: React.FC<CircularVisualizerProps> = ({
       window.removeEventListener('resize', resize);
       cancelAnimationFrame(animationFrameId);
     };
-  }, [audioRef, palette, isPlaying]);
+  }, [audioRef, palette, isPlaying, isMobileScreen]);
+
+  if (isMobileScreen) return null;
 
   return (
     <canvas

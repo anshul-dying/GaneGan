@@ -26,8 +26,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      <QueueContainer />
-      <Player />
+      {pathname !== '/onboarding' && <QueueContainer />}
+      {pathname !== '/onboarding' && <Player />}
     </div>
   );
 }
