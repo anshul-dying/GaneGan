@@ -7,6 +7,7 @@ interface User {
   name: string;
   preferredLanguages?: string[];
   preferredArtists?: string[];
+  preferredArtistMbids?: string[];
 }
 
 interface AuthState {

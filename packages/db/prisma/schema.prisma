@@ -16,6 +16,7 @@ model User {
   likedSongs         LikedSong[]
   preferredLanguages String[]    @default([])
   preferredArtists   String[]    @default([])
+  preferredArtistMbids String[]  @default([])
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @updatedAt
 }
@@ -65,6 +66,7 @@ model OnboardingLanguage {
 
 model OnboardingArtist {
   id         String             @id @default(uuid())
+  mbid       String?            @unique
   name       String             @unique
   avatar     String
   category   String             // Trending, Legends, New Gen

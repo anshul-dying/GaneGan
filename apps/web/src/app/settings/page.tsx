@@ -34,10 +34,10 @@ export default function SettingsPage() {
     if (!user) {
       router.push('/login');
     } else {
-      // eslint-disable-next-line
+      /* eslint-disable react-hooks/set-state-in-effect */
       setName(user.name || '');
-      // eslint-disable-next-line
       setEmail(user.email || '');
+      /* eslint-enable react-hooks/set-state-in-effect */
     }
   }, [user, router]);
 
@@ -52,16 +52,17 @@ export default function SettingsPage() {
     try {
       const preferredLanguages = user.preferredLanguages || [];
       const preferredArtists = user.preferredArtists || [];
+      const preferredArtistMbids = user.preferredArtistMbids || [];
       
       // Client-side validation
-      const validation = UpdateProfileSchema.safeParse({ name, email, preferredLanguages, preferredArtists });
+      const validation = UpdateProfileSchema.safeParse({ name, email, preferredLanguages, preferredArtists, preferredArtistMbids });
       if (!validation.success) {
         setMessage({ type: 'error', text: validation.error.errors[0].message });
         setProfileLoading(false);
         return;
       }
 
-      const updatedUser = await api.updateProfile(name, email, preferredLanguages, preferredArtists);
+      const updatedUser = await api.updateProfile(name, email, preferredLanguages, preferredArtists, preferredArtistMbids);
       updateUser(updatedUser);
       setMessage({ type: 'success', text: 'Profile updated successfully' });
     } catch (err: any) {

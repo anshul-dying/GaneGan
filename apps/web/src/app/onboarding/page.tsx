@@ -44,6 +44,7 @@ export default function OnboardingPage() {
 
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
   }, []);
 
@@ -55,8 +56,12 @@ export default function OnboardingPage() {
   const [langSearch, setLangSearch] = useState('');
 
   const [selectedArtists, setSelectedArtists] = useState<string[]>([]);
+  const [customArtistMbids, setCustomArtistMbids] = useState<Record<string, string>>({});
   const [artistSearch, setArtistSearch] = useState('');
   const [activeArtistCategory, setActiveArtistCategory] = useState('Trending');
+
+  const [globalArtists, setGlobalArtists] = useState<any[]>([]);
+  const [isSearchingGlobal, setIsSearchingGlobal] = useState(false);
 
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
   const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
@@ -79,6 +84,30 @@ export default function OnboardingPage() {
     staleTime: 15 * 60 * 1000 // Cache locally for 15 minutes
   });
 
+  useEffect(() => {
+    const query = artistSearch.trim();
+    if (!query) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setGlobalArtists([]);
+      setIsSearchingGlobal(false);
+      return;
+    }
+
+    setIsSearchingGlobal(true);
+    const delayDebounceFn = setTimeout(async () => {
+      try {
+        const results = await api.searchOnboardingArtists(query);
+        setGlobalArtists(results || []);
+      } catch (err) {
+        console.error("Failed to query global search:", err);
+      } finally {
+        setIsSearchingGlobal(false);
+      }
+    }, 400);
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [artistSearch]);
+
   // ==========================================
   // STATE HELPERS
   // ==========================================
@@ -89,10 +118,16 @@ export default function OnboardingPage() {
     );
   };
 
-  const toggleArtist = (name: string) => {
+  const toggleArtist = (name: string, mbid?: string) => {
     setSelectedArtists(prev => 
       prev.includes(name) ? prev.filter(x => x !== name) : [...prev, name]
     );
+    if (mbid) {
+      setCustomArtistMbids(prev => ({
+        ...prev,
+        [name]: mbid
+      }));
+    }
   };
 
   const toggleGenre = (genreId: string) => {
@@ -139,10 +174,20 @@ export default function OnboardingPage() {
     const defaultLangs = selectedLangs.length > 0 ? selectedLangs : ['english', 'hindi'];
     const defaultArtists = selectedArtists.length > 0 ? selectedArtists : ['Arijit Singh', 'The Weeknd'];
     
+    const defaultArtistMbids = defaultArtists.map(name => {
+      if (customArtistMbids[name]) return customArtistMbids[name];
+      for (const lang of (meta?.languages || [])) {
+        const found = lang.artists?.find((a: any) => a.name === name);
+        if (found && found.mbid) return found.mbid;
+      }
+      return null;
+    }).filter(Boolean) as string[];
+
     const updatedUser = {
       ...user!,
       preferredLanguages: defaultLangs,
-      preferredArtists: defaultArtists
+      preferredArtists: defaultArtists,
+      preferredArtistMbids: defaultArtistMbids
     };
 
     updateUser(updatedUser);
@@ -152,10 +197,23 @@ export default function OnboardingPage() {
   const handleCompleteOnboarding = async () => {
     setIsSubmitting(true);
     try {
+      const defaultLangs = selectedLangs.length > 0 ? selectedLangs : ['english'];
+      const defaultArtists = selectedArtists.length > 0 ? selectedArtists : ['Arijit Singh', 'The Weeknd'];
+
+      const resolvedArtistMbids = defaultArtists.map(name => {
+        if (customArtistMbids[name]) return customArtistMbids[name];
+        for (const lang of (meta?.languages || [])) {
+          const found = lang.artists?.find((a: any) => a.name === name);
+          if (found && found.mbid) return found.mbid;
+        }
+        return null;
+      }).filter(Boolean) as string[];
+
       const updatedUser = {
         ...user!,
-        preferredLanguages: selectedLangs.length > 0 ? selectedLangs : ['english'],
-        preferredArtists: selectedArtists.length > 0 ? selectedArtists : ['Arijit Singh', 'The Weeknd']
+        preferredLanguages: defaultLangs,
+        preferredArtists: defaultArtists,
+        preferredArtistMbids: resolvedArtistMbids
       };
 
       updateUser(updatedUser);
@@ -165,7 +223,8 @@ export default function OnboardingPage() {
           user.name || undefined,
           user.email,
           updatedUser.preferredLanguages,
-          updatedUser.preferredArtists
+          updatedUser.preferredArtists,
+          updatedUser.preferredArtistMbids
         );
       }
     } catch (err) {
@@ -278,6 +337,8 @@ export default function OnboardingPage() {
             activeArtistCategory={activeArtistCategory}
             setActiveArtistCategory={setActiveArtistCategory}
             toggleArtist={toggleArtist}
+            globalArtists={globalArtists}
+            isSearchingGlobal={isSearchingGlobal}
           />
         );
       case 3:

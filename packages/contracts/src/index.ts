@@ -27,6 +27,7 @@ export const UpdateProfileSchema = z.object({
   email: z.string().email().optional(),
   preferredLanguages: z.array(z.string()).optional(),
   preferredArtists: z.array(z.string()).optional(),
+  preferredArtistMbids: z.array(z.string()).optional(),
 });
 
 export const UpdatePasswordSchema = z.object({

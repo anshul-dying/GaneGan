@@ -96,11 +96,16 @@ export const api = {
     return data;
   },
 
-  async updateProfile(name?: string, email?: string, preferredLanguages?: string[], preferredArtists?: string[]) {
+  async searchOnboardingArtists(query: string) {
+    const { data } = await axios.get(`${BACKEND_URL}/onboarding/search-artists?query=${encodeURIComponent(query)}`);
+    return data;
+  },
+
+  async updateProfile(name?: string, email?: string, preferredLanguages?: string[], preferredArtists?: string[], preferredArtistMbids?: string[]) {
     const token = getAuthToken();
     const { data } = await axios.patch(
       `${BACKEND_URL}/user/profile`,
-      { name, email, preferredLanguages, preferredArtists },
+      { name, email, preferredLanguages, preferredArtists, preferredArtistMbids },
       { headers: { Authorization: `Bearer ${token}` } }
     );
     return data;
