@@ -100,7 +100,7 @@ export const usePlayerStore = create<PlayerState>()(
         set({ lyricsLoading: true, lyricsError: null, currentLyrics: null, activeLyricIndex: -1 });
         try {
           const cached = await lyricsCache.get(song.id);
-          if (cached) {
+          if (cached && cached.version === 2) {
             set({
               currentLyrics: {
                 lines: cached.lines,
@@ -120,6 +120,14 @@ export const usePlayerStore = create<PlayerState>()(
               .replace(/\s*-\s*.*$/, '') // remove dash suffixes
               .replace(/\s+(feat|ft|featuring)\.?\s+.*$/i, '') // remove feature suffixes
               .trim();
+
+            // Clean album title: strip contents of parentheses/brackets and trim
+            const cleanedAlbum = song.album?.name
+              ? song.album.name
+                  .replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '') // remove contents of parentheses/brackets
+                  .replace(/\s*-\s*.*$/, '') // remove dash suffixes
+                  .trim()
+              : '';
 
             // Extract artist query: prioritize structured song.artists.primary array, fallback to song.primaryArtists string
             let artistQuery = '';
@@ -141,6 +149,7 @@ export const usePlayerStore = create<PlayerState>()(
                   params: {
                     track_name: cleanedTrack,
                     artist_name: cleanedArtist,
+                    album_name: cleanedAlbum || undefined,
                     duration: durationSec
                   },
                   timeout: 3000
@@ -151,7 +160,8 @@ export const usePlayerStore = create<PlayerState>()(
                   const result = {
                     lines: parsedLines,
                     plain: lrcData.plainLyrics || null,
-                    isSynced: !!lrcData.syncedLyrics
+                    isSynced: !!lrcData.syncedLyrics,
+                    version: 2
                   };
 
                   await lyricsCache.set(song.id, result);
@@ -175,17 +185,31 @@ export const usePlayerStore = create<PlayerState>()(
                 });
 
                 if (searchRes.data && Array.isArray(searchRes.data) && searchRes.data.length > 0) {
-                  // Find match closest to track duration (within a threshold of 12 seconds)
-                  const matchedRecord = searchRes.data.find((item: any) => 
-                    Math.abs(item.duration - durationSec) <= 12
-                  );
+                  // Find match closest to track duration (within a threshold of 12 seconds) and verify artist + track match
+                  const matchedRecord = searchRes.data.find((item: any) => {
+                    const durationDiff = Math.abs(item.duration - durationSec);
+                    if (durationDiff > 12) return false;
+
+                    // Verify artist matches
+                    const cleanExpectedArtist = cleanedArtist.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    const cleanActualArtist = (item.artistName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                    const artistMatches = cleanActualArtist.includes(cleanExpectedArtist) || cleanExpectedArtist.includes(cleanActualArtist);
+                    if (!artistMatches) return false;
+
+                    // Verify track name matches
+                    const cleanExpectedTrack = cleanedTrack.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    const cleanActualTrack = (item.trackName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                    const trackMatches = cleanActualTrack.includes(cleanExpectedTrack) || cleanExpectedTrack.includes(cleanActualTrack);
+                    return trackMatches;
+                  });
 
                   if (matchedRecord && (matchedRecord.syncedLyrics || matchedRecord.plainLyrics)) {
                     const parsedLines = matchedRecord.syncedLyrics ? parseLRC(matchedRecord.syncedLyrics) : [];
                     const result = {
                       lines: parsedLines,
                       plain: matchedRecord.plainLyrics || null,
-                      isSynced: !!matchedRecord.syncedLyrics
+                      isSynced: !!matchedRecord.syncedLyrics,
+                      version: 2
                     };
 
                     await lyricsCache.set(song.id, result);
@@ -207,17 +231,31 @@ export const usePlayerStore = create<PlayerState>()(
               });
 
               if (generalRes.data && Array.isArray(generalRes.data) && generalRes.data.length > 0) {
-                // Find match closest to track duration (within 12 seconds)
-                const matchedRecord = generalRes.data.find((item: any) => 
-                  Math.abs(item.duration - durationSec) <= 12
-                );
+                // Find match closest to track duration (within 12 seconds) and verify artist + track match
+                const matchedRecord = generalRes.data.find((item: any) => {
+                  const durationDiff = Math.abs(item.duration - durationSec);
+                  if (durationDiff > 12) return false;
+
+                  // Verify artist matches
+                  const cleanExpectedArtist = cleanedArtist.toLowerCase().replace(/[^a-z0-9]/g, '');
+                  const cleanActualArtist = (item.artistName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                  const artistMatches = cleanActualArtist.includes(cleanExpectedArtist) || cleanExpectedArtist.includes(cleanActualArtist);
+                  if (!artistMatches) return false;
+
+                  // Verify track name matches
+                  const cleanExpectedTrack = cleanedTrack.toLowerCase().replace(/[^a-z0-9]/g, '');
+                  const cleanActualTrack = (item.trackName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                  const trackMatches = cleanActualTrack.includes(cleanExpectedTrack) || cleanExpectedTrack.includes(cleanActualTrack);
+                  return trackMatches;
+                });
 
                 if (matchedRecord && (matchedRecord.syncedLyrics || matchedRecord.plainLyrics)) {
                   const parsedLines = matchedRecord.syncedLyrics ? parseLRC(matchedRecord.syncedLyrics) : [];
                   const result = {
                     lines: parsedLines,
                     plain: matchedRecord.plainLyrics || null,
-                    isSynced: !!matchedRecord.syncedLyrics
+                    isSynced: !!matchedRecord.syncedLyrics,
+                    version: 2
                   };
 
                   await lyricsCache.set(song.id, result);
@@ -237,7 +275,8 @@ export const usePlayerStore = create<PlayerState>()(
               const result = {
                 lines: [],
                 plain: saavnRes.data.lyrics,
-                isSynced: false
+                isSynced: false,
+                version: 2
               };
               await lyricsCache.set(song.id, result);
               set({ currentLyrics: result, lyricsLoading: false });

@@ -6,6 +6,7 @@ export interface CachedLyrics {
   plain: string | null;
   isSynced: boolean;
   timestamp: number;
+  version?: number;
 }
 
 const DB_NAME = 'music-player-lyrics-cache';
