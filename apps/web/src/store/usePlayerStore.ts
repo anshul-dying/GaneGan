@@ -287,7 +287,7 @@ export const usePlayerStore = create<PlayerState>()(
           }
 
           set({ currentLyrics: null, lyricsLoading: false });
-        } catch (e) {
+        } catch {
           set({ lyricsError: 'Unable to load lyrics', lyricsLoading: false });
         }
       },

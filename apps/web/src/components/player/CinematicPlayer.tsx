@@ -17,7 +17,6 @@ import {
   Volume2, 
   VolumeX,
   Trash2, 
-  X,
   Sparkles
 } from 'lucide-react';
 import { cn } from '../../lib/utils';

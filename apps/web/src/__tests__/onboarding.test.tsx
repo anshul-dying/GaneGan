@@ -94,7 +94,7 @@ describe('StepArtists', () => {
     );
 
     fireEvent.click(screen.getByText('Arijit Singh'));
-    expect(toggleArtist).toHaveBeenCalledWith('Arijit Singh');
+    expect(toggleArtist).toHaveBeenCalledWith('Arijit Singh', undefined);
   });
 });
 

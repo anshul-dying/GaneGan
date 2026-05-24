@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { LyricLine } from '@/store/usePlayerStore';
-import { AlertCircle, Music } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ColorPalette } from '@/hooks/useColorPalette';
 

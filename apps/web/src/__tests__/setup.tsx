@@ -71,15 +71,11 @@ vi.mock('framer-motion', () => {
   const dummyComponent = (tagName: string) => {
     const Component = React.forwardRef(({ children, ...props }: any, ref: any) => {
       // Remove framer-motion specific props that are not valid HTML attributes
-      const {
-        variants,
-        initial,
-        animate,
-        exit,
-        whileHover,
-        transition,
-        ...htmlProps
-      } = props;
+      const motionKeys = ['variants', 'initial', 'animate', 'exit', 'whileHover', 'transition'];
+      const htmlProps = { ...props };
+      for (const key of motionKeys) {
+        delete htmlProps[key];
+      }
       return React.createElement(tagName, { ref, ...htmlProps }, children);
     });
     Component.displayName = `motion.${tagName}`;
