@@ -98,7 +98,7 @@ export const usePlayerStore = create<PlayerState>()(
       shuffle: false,
       repeat: 'off',
       showQueue: false,
-      isBrainrotMode: true,
+      isBrainrotMode: false,
       audioElement: null,
       currentLyrics: null,
       lyricsLoading: false,
@@ -124,182 +124,60 @@ export const usePlayerStore = create<PlayerState>()(
             return;
           }
 
-          const durationSec = parseDuration(song.duration);
-          if (song.name && durationSec > 0) {
-            // Clean track title: strip "(From ...)", "[Remix]", etc., strip " - Single", and strip feature suffixes
-            const cleanedTrack = song.name
-              .replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '') // remove contents of parentheses/brackets
-              .replace(/\s*-\s*.*$/, '') // remove dash suffixes
-              .replace(/\s+(feat|ft|featuring)\.?\s+.*$/i, '') // remove feature suffixes
-              .trim();
-
-            // Clean album title: strip contents of parentheses/brackets and trim
-            const cleanedAlbum = song.album?.name
-              ? song.album.name
-                  .replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '') // remove contents of parentheses/brackets
-                  .replace(/\s*-\s*.*$/, '') // remove dash suffixes
-                  .trim()
-              : '';
-
-            // Extract artist query: prioritize structured song.artists.primary array, fallback to song.primaryArtists string
-            let artistQuery = '';
-            if (song.artists?.primary && song.artists.primary.length > 0) {
-              artistQuery = song.artists.primary[0].name;
-            } else if (song.primaryArtists) {
-              artistQuery = song.primaryArtists;
-            }
-
-            // Clean artist name: take the first primary artist
-            const cleanedArtist = artistQuery
-              ? artistQuery.split(/, | & | and |;/)[0].trim()
-              : '';
-
-            try {
-              // Tier 1: Exact match using cleaned metadata
-              if (cleanedArtist) {
-                const { data: lrcData } = await axios.get('https://lrclib.net/api/get', {
-                  params: {
-                    track_name: cleanedTrack,
-                    artist_name: cleanedArtist,
-                    album_name: cleanedAlbum || undefined,
-                    duration: durationSec
-                  },
-                  timeout: 3000
-                });
-
-                if (lrcData && (lrcData.syncedLyrics || lrcData.plainLyrics)) {
-                  const parsedLines = lrcData.syncedLyrics ? parseLRC(lrcData.syncedLyrics) : [];
-                  const result = {
-                    lines: parsedLines,
-                    plain: lrcData.plainLyrics || null,
-                    isSynced: !!lrcData.syncedLyrics,
-                    version: 2
-                  };
-
-                  await lyricsCache.set(song.id, result);
-                  set({ currentLyrics: result, lyricsLoading: false });
-                  return;
-                }
-              }
-            } catch (err) {
-              console.warn('LRCLIB exact lookup missed, trying Tier 2 (structured search):', err);
-            }
-
-            // Tier 2: Lenient structured search if exact match fails
-            try {
-              if (cleanedArtist) {
-                const searchRes = await axios.get('https://lrclib.net/api/search', {
-                  params: {
-                    track_name: cleanedTrack,
-                    artist_name: cleanedArtist
-                  },
-                  timeout: 3000
-                });
-
-                if (searchRes.data && Array.isArray(searchRes.data) && searchRes.data.length > 0) {
-                  // Find match closest to track duration (within a threshold of 12 seconds) and verify artist + track match
-                  const matchedRecord = searchRes.data.find((item: any) => {
-                    const durationDiff = Math.abs(item.duration - durationSec);
-                    if (durationDiff > 12) return false;
-
-                    // Verify artist matches
-                    const cleanExpectedArtist = cleanedArtist.toLowerCase().replace(/[^a-z0-9]/g, '');
-                    const cleanActualArtist = (item.artistName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                    const artistMatches = cleanActualArtist.includes(cleanExpectedArtist) || cleanExpectedArtist.includes(cleanActualArtist);
-                    if (!artistMatches) return false;
-
-                    // Verify track name matches
-                    const cleanExpectedTrack = cleanedTrack.toLowerCase().replace(/[^a-z0-9]/g, '');
-                    const cleanActualTrack = (item.trackName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                    const trackMatches = cleanActualTrack.includes(cleanExpectedTrack) || cleanExpectedTrack.includes(cleanActualTrack);
-                    return trackMatches;
-                  });
-
-                  if (matchedRecord && (matchedRecord.syncedLyrics || matchedRecord.plainLyrics)) {
-                    const parsedLines = matchedRecord.syncedLyrics ? parseLRC(matchedRecord.syncedLyrics) : [];
-                    const result = {
-                      lines: parsedLines,
-                      plain: matchedRecord.plainLyrics || null,
-                      isSynced: !!matchedRecord.syncedLyrics,
-                      version: 2
-                    };
-
-                    await lyricsCache.set(song.id, result);
-                    set({ currentLyrics: result, lyricsLoading: false });
-                    return;
-                  }
-                }
-              }
-            } catch (searchErr) {
-              console.warn('LRCLIB structured search fallback missed, trying Tier 3 (general query):', searchErr);
-            }
-
-            // Tier 3: General query search (super lenient, e.g. "Track Artist")
-            try {
-              const queryStr = cleanedArtist ? `${cleanedTrack} ${cleanedArtist}` : cleanedTrack;
-              const generalRes = await axios.get('https://lrclib.net/api/search', {
-                params: { q: queryStr },
-                timeout: 3000
-              });
-
-              if (generalRes.data && Array.isArray(generalRes.data) && generalRes.data.length > 0) {
-                // Find match closest to track duration (within 12 seconds) and verify artist + track match
-                const matchedRecord = generalRes.data.find((item: any) => {
-                  const durationDiff = Math.abs(item.duration - durationSec);
-                  if (durationDiff > 12) return false;
-
-                  // Verify artist matches
-                  const cleanExpectedArtist = cleanedArtist.toLowerCase().replace(/[^a-z0-9]/g, '');
-                  const cleanActualArtist = (item.artistName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                  const artistMatches = cleanActualArtist.includes(cleanExpectedArtist) || cleanExpectedArtist.includes(cleanActualArtist);
-                  if (!artistMatches) return false;
-
-                  // Verify track name matches
-                  const cleanExpectedTrack = cleanedTrack.toLowerCase().replace(/[^a-z0-9]/g, '');
-                  const cleanActualTrack = (item.trackName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                  const trackMatches = cleanActualTrack.includes(cleanExpectedTrack) || cleanExpectedTrack.includes(cleanActualTrack);
-                  return trackMatches;
-                });
-
-                if (matchedRecord && (matchedRecord.syncedLyrics || matchedRecord.plainLyrics)) {
-                  const parsedLines = matchedRecord.syncedLyrics ? parseLRC(matchedRecord.syncedLyrics) : [];
-                  const result = {
-                    lines: parsedLines,
-                    plain: matchedRecord.plainLyrics || null,
-                    isSynced: !!matchedRecord.syncedLyrics,
-                    version: 2
-                  };
-
-                  await lyricsCache.set(song.id, result);
-                  set({ currentLyrics: result, lyricsLoading: false });
-                  return;
-                }
-              }
-            } catch (generalErr) {
-              console.warn('LRCLIB general search missed:', generalErr);
-            }
+          const backendApiUrl = process.env.NEXT_PUBLIC_BACKEND_API;
+          
+          // Safely extract artistName as a clean string
+          let artistName = '';
+          if (typeof song.primaryArtists === 'string' && song.primaryArtists) {
+            artistName = song.primaryArtists;
+          } else if (Array.isArray(song.primaryArtists)) {
+            artistName = song.primaryArtists.map((a: any) => typeof a === 'string' ? a : a?.name || '').filter(Boolean).join(', ');
+          } else if (song.artists?.primary && Array.isArray(song.artists.primary)) {
+            artistName = song.artists.primary.map((a: any) => typeof a === 'string' ? a : a?.name || '').filter(Boolean).join(', ');
           }
 
-          try {
-            const saavnApiUrl = process.env.NEXT_PUBLIC_SAAVN_API;
-            const { data: saavnRes } = await axios.get(`${saavnApiUrl}/songs/${song.id}/lyrics`, { timeout: 3000 });
-            if (saavnRes?.data?.lyrics) {
-              const result = {
-                lines: [],
-                plain: saavnRes.data.lyrics,
-                isSynced: false,
-                version: 2
-              };
-              await lyricsCache.set(song.id, result);
-              set({ currentLyrics: result, lyricsLoading: false });
-              return;
-            }
-          } catch (err) {
-            console.warn('Saavn plain-lyrics client-side fetch missed:', err);
+          // Safely extract albumName as a clean string
+          const albumName = typeof song.album === 'string'
+            ? song.album
+            : (song.album?.name || '');
+
+          console.log('[Player Store] fetchLyrics input:', {
+            songId: song.id,
+            songName: song.name,
+            rawPrimaryArtists: song.primaryArtists,
+            extractedArtistName: artistName,
+            rawAlbum: song.album,
+            extractedAlbumName: albumName,
+            duration: song.duration
+          });
+          
+          const { data } = await axios.get(`${backendApiUrl}/lyrics`, {
+            params: {
+              name: song.name || '',
+              artist: artistName,
+              album: albumName,
+              duration: song.duration
+            },
+            timeout: 8000
+          });
+
+          if (data && (data.synced || data.plain)) {
+            const parsedLines = data.synced ? parseLRC(data.synced) : [];
+            const result = {
+              lines: parsedLines,
+              plain: data.plain || null,
+              isSynced: !!data.synced,
+              version: 2
+            };
+
+            await lyricsCache.set(song.id, result);
+            set({ currentLyrics: result, lyricsLoading: false });
+            return;
           }
 
           set({ currentLyrics: null, lyricsLoading: false });
-        } catch {
+        } catch (err) {
+          console.warn('[Player Store] Failed to fetch lyrics:', err);
           set({ lyricsError: 'Unable to load lyrics', lyricsLoading: false });
         }
       },

@@ -35,6 +35,9 @@ function normalizeSongs(rawSongs: unknown): Song[] {
           'Unknown',
         primaryArtists:
           (typeof song.primaryArtists === 'string' && song.primaryArtists) ||
+          (Array.isArray(song.primaryArtists)
+            ? song.primaryArtists.map((a: any) => typeof a === 'string' ? a : a?.name || '').filter(Boolean).join(', ')
+            : '') ||
           (typeof song.subtitle === 'string' && song.subtitle) ||
           'Unknown',
       };
@@ -47,7 +50,7 @@ function PlaylistPageContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { currentSong, queue, setQueue, addToQueue, addSongsToQueue } = usePlayerStore();
+  const { currentSong, originalQueue, setQueue, addToQueue, addSongsToQueue } = usePlayerStore();
   const { toggleLike, isLiked, removeSongFromPlaylist } = useLibraryStore();
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
@@ -105,7 +108,8 @@ function PlaylistPageContent() {
 
     const activeSong = usePlayerStore.getState().currentSong;
     const sameQueue =
-      queue.length === songs.length && queue.every((queuedSong, index) => queuedSong.id === songs[index]?.id);
+      originalQueue.length === songs.length && 
+      originalQueue.every((queuedSong, index) => queuedSong.id === songs[index]?.id);
     
     if (activeSong?.id === songId && sameQueue) {
       lastSyncedSongIdRef.current = songId;
@@ -114,7 +118,7 @@ function PlaylistPageContent() {
 
     setQueue(songs, queueIndex);
     lastSyncedSongIdRef.current = songId;
-  }, [queue, setQueue, songId, songs]);
+  }, [originalQueue, setQueue, songId, songs]);
 
   useEffect(() => {
     if (!currentSong || songs.length === 0) return;

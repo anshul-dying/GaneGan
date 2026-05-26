@@ -85,7 +85,7 @@ export const LyricsPanel: React.FC<LyricsPanelProps> = ({
             ref={isActive ? activeLineRef : null}
             onClick={() => onSeek(line.time)}
             className={cn(
-              "text-left font-black tracking-tight text-lg xs:text-xl md:text-2xl transition-all duration-500 focus:outline-none w-full active:scale-[0.98] origin-left hover:scale-[1.01] cursor-pointer",
+              "text-left font-black tracking-tight text-lg xs:text-xl md:text-2xl transition-[transform,color] duration-300 ease-out focus:outline-none w-full active:scale-[0.98] origin-left hover:scale-[1.02] cursor-pointer transform-gpu",
               isActive 
                 ? "scale-[1.03]" 
                 : "scale-100 hover:text-zinc-200"
@@ -98,7 +98,10 @@ export const LyricsPanel: React.FC<LyricsPanelProps> = ({
                   : 'rgba(255, 255, 255, 0.18)',
               textShadow: isActive 
                 ? `0 0 20px ${palette.primary}44, 0 0 2px ${palette.primary}`
-                : '0 1px 2px rgba(0, 0, 0, 0.85)'
+                : '0 1px 2px rgba(0, 0, 0, 0.85)',
+              willChange: 'transform, color',
+              WebkitBackfaceVisibility: 'hidden',
+              backfaceVisibility: 'hidden'
             }}
           >
             {line.text || '🎵'}

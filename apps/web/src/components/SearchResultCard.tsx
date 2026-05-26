@@ -28,6 +28,9 @@ function normalizeSongs(rawSongs: unknown): Song[] {
           'Unknown',
         primaryArtists:
           (typeof song.primaryArtists === 'string' && song.primaryArtists) ||
+          (Array.isArray(song.primaryArtists)
+            ? song.primaryArtists.map((a: any) => typeof a === 'string' ? a : a?.name || '').filter(Boolean).join(', ')
+            : '') ||
           (typeof song.subtitle === 'string' && song.subtitle) ||
           'Unknown',
       };

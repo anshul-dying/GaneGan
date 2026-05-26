@@ -34,6 +34,9 @@ function normalizeSongs(rawSongs: unknown): Song[] {
           'Unknown',
         primaryArtists:
           (typeof song.primaryArtists === 'string' && song.primaryArtists) ||
+          (Array.isArray(song.primaryArtists)
+            ? song.primaryArtists.map((a: any) => typeof a === 'string' ? a : a?.name || '').filter(Boolean).join(', ')
+            : '') ||
           (typeof song.subtitle === 'string' && song.subtitle) ||
           'Unknown',
       };
@@ -46,7 +49,7 @@ function AlbumPageContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { currentSong, queue, setQueue, addSongsToQueue } = usePlayerStore();
+  const { currentSong, originalQueue, setQueue, addSongsToQueue } = usePlayerStore();
   const { t, isBrainrotMode } = useTerms();
   const { user } = useAuthStore();
   const [showSaveModal, setShowSaveModal] = useState(false);
@@ -89,12 +92,13 @@ function AlbumPageContent() {
     if (queueIndex < 0) return;
 
     const sameQueue =
-      queue.length === songs.length && queue.every((queuedSong, index) => queuedSong.id === songs[index]?.id);
+      originalQueue.length === songs.length && 
+      originalQueue.every((queuedSong, index) => queuedSong.id === songs[index]?.id);
     const activeSong = usePlayerStore.getState().currentSong;
     if (activeSong?.id === songId && sameQueue) return;
 
     setQueue(songs, queueIndex);
-  }, [queue, setQueue, songId, songs]);
+  }, [originalQueue, setQueue, songId, songs]);
 
   useEffect(() => {
     if (!currentSong || songs.length === 0) return;

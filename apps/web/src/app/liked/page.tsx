@@ -31,6 +31,9 @@ function normalizeSong(raw: unknown): Song | null {
     name: (typeof s.name === 'string' && s.name) || (typeof s.title === 'string' ? s.title : 'Unknown'),
     primaryArtists:
       (typeof s.primaryArtists === 'string' && s.primaryArtists) ||
+      (Array.isArray(s.primaryArtists)
+        ? s.primaryArtists.map((a: any) => typeof a === 'string' ? a : a?.name || '').filter(Boolean).join(', ')
+        : '') ||
       (typeof s.subtitle === 'string' ? s.subtitle : 'Unknown'),
   };
 }
