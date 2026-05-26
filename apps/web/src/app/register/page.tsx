@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { Button } from '@repo/ui';
 import { RegisterSchema } from '@repo/contracts';
 import { getAuthHref, sanitizeCallbackUrl } from '@/lib/authRedirect';
+import GoogleLoginButton from '@/components/GoogleLoginButton';
 
 function RegisterContent() {
   const searchParams = useSearchParams();
@@ -94,6 +95,14 @@ function RegisterContent() {
             {isLoading ? 'Creating account...' : 'Sign Up'}
           </Button>
         </form>
+
+        <div className="flex items-center my-6">
+          <div className="flex-1 border-t border-zinc-800"></div>
+          <span className="px-3 text-zinc-500 text-sm font-medium uppercase tracking-wider">or</span>
+          <div className="flex-1 border-t border-zinc-800"></div>
+        </div>
+
+        <GoogleLoginButton callbackUrl={callbackUrl} onError={setError} />
 
         <p className="mt-6 text-center text-zinc-400 text-sm">
           Already have an account?{' '}
