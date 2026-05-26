@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Play, Pause, ListMusic, Heart, Plus } from 'lucide-react';
 import { Song, usePlayerStore } from '@/store/usePlayerStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
@@ -18,10 +19,17 @@ export const ContextMenu = ({ x, y, song, onClose, onAddToPlaylist }: ContextMen
   const { isLiked, toggleLike } = useLibraryStore();
   const menuRef = useRef<HTMLDivElement>(null);
   const [coords, setCoords] = useState({ top: y, left: x });
+  const [mounted, setMounted] = useState(false);
 
   const isCurrent = currentSong?.id === song.id;
   const isSongPlaying = isCurrent && isPlaying;
   const liked = isLiked(song.id);
+
+  // Set mounted on client to ensure document is available
+  useEffect(() => {
+    setMounted(true);
+    return () => setMounted(false);
+  }, []);
 
   // Position adjustments to prevent menu overflow at screen edges
   useEffect(() => {
@@ -43,21 +51,23 @@ export const ContextMenu = ({ x, y, song, onClose, onAddToPlaylist }: ContextMen
 
       setCoords({ top: Math.max(10, top), left: Math.max(10, left) });
     }
-  }, [x, y]);
+  }, [x, y, mounted]);
 
   const handleAction = (action: () => void) => {
     action();
     onClose();
   };
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div
       ref={menuRef}
       style={{
         top: `${coords.top}px`,
         left: `${coords.left}px`,
       }}
-      className="fixed z-50 min-w-[210px] bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/80 shadow-2xl rounded-lg p-1.5 flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100 ease-out"
+      className="fixed z-50 min-w-[210px] bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/80 shadow-2xl rounded-lg p-1.5 flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100 ease-out text-left"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="px-3 py-2 border-b border-zinc-900 mb-1 text-left">
@@ -127,6 +137,7 @@ export const ContextMenu = ({ x, y, song, onClose, onAddToPlaylist }: ContextMen
         <Plus size={15} className="text-zinc-400" />
         <span>Add to playlist</span>
       </button>
-    </div>
+    </div>,
+    document.body
   );
 };

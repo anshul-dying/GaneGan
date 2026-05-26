@@ -22,6 +22,12 @@ export function useContextMenu() {
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    
+    // Dispatch global event to close all other open context menus first
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('close-all-context-menus'));
+    }
+
     setContextMenu({
       x: e.clientX,
       y: e.clientY,
@@ -37,6 +43,11 @@ export function useContextMenu() {
 
     // Start timer for 500ms long press
     longPressTimer.current = setTimeout(() => {
+      // Dispatch global event to close all other open context menus first
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('close-all-context-menus'));
+      }
+
       setContextMenu({
         x: touch.clientX,
         y: touch.clientY,
@@ -80,6 +91,9 @@ export function useContextMenu() {
   };
 
   useEffect(() => {
+    const handleCloseAll = () => {
+      closeMenu();
+    };
     const handleOutsideClick = () => {
       closeMenu();
     };
@@ -89,10 +103,12 @@ export function useContextMenu() {
       }
     };
     if (contextMenu.visible) {
+      window.addEventListener('close-all-context-menus', handleCloseAll);
       window.addEventListener('click', handleOutsideClick);
       window.addEventListener('keydown', handleKeyDown);
     }
     return () => {
+      window.removeEventListener('close-all-context-menus', handleCloseAll);
       window.removeEventListener('click', handleOutsideClick);
       window.removeEventListener('keydown', handleKeyDown);
     };
