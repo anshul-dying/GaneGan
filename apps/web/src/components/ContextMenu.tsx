@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Play, Pause, ListMusic, Heart, Plus } from 'lucide-react';
+import { Play, Pause, ListMusic, Heart, Plus, Trash2 } from 'lucide-react';
 import { Song, usePlayerStore } from '@/store/usePlayerStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
 
@@ -12,9 +12,10 @@ interface ContextMenuProps {
   song: Song;
   onClose: () => void;
   onAddToPlaylist: () => void;
+  onRemoveFromPlaylist?: () => void;
 }
 
-export const ContextMenu = ({ x, y, song, onClose, onAddToPlaylist }: ContextMenuProps) => {
+export const ContextMenu = ({ x, y, song, onClose, onAddToPlaylist, onRemoveFromPlaylist }: ContextMenuProps) => {
   const { currentSong, isPlaying, setCurrentSong, togglePlay, addToQueue, playNext } = usePlayerStore();
   const { isLiked, toggleLike } = useLibraryStore();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -27,8 +28,8 @@ export const ContextMenu = ({ x, y, song, onClose, onAddToPlaylist }: ContextMen
 
   // Set mounted on client to ensure document is available
   useEffect(() => {
-    setMounted(true);
-    return () => setMounted(false);
+    const timer = setTimeout(() => setMounted(true), 0);
+    return () => clearTimeout(timer);
   }, []);
 
   // Position adjustments to prevent menu overflow at screen edges
@@ -137,6 +138,16 @@ export const ContextMenu = ({ x, y, song, onClose, onAddToPlaylist }: ContextMen
         <Plus size={15} className="text-zinc-400" />
         <span>Add to playlist</span>
       </button>
+
+      {onRemoveFromPlaylist && (
+        <button
+          onClick={() => handleAction(onRemoveFromPlaylist)}
+          className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-md transition text-left cursor-pointer font-medium border-t border-zinc-900 mt-1 pt-2"
+        >
+          <Trash2 size={15} className="text-rose-400" />
+          <span>Remove from playlist</span>
+        </button>
+      )}
     </div>,
     document.body
   );

@@ -27,7 +27,8 @@ export default function GoogleLoginButton({ callbackUrl = '/', onError }: Google
   // Check if script is already loaded on mount (supports client-side routing)
   useEffect(() => {
     if (window.google) {
-      setScriptLoaded(true);
+      const timer = setTimeout(() => setScriptLoaded(true), 0);
+      return () => clearTimeout(timer);
     }
   }, []);
 
@@ -86,6 +87,7 @@ export default function GoogleLoginButton({ callbackUrl = '/', onError }: Google
     } catch (err) {
       console.error('Error rendering Google button:', err);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scriptLoaded]);
 
   // Adjust button width on window resize so it stays responsive
@@ -104,7 +106,7 @@ export default function GoogleLoginButton({ callbackUrl = '/', onError }: Google
             logo_alignment: 'left',
             width: buttonRef.current.parentElement?.clientWidth || 380,
           });
-        } catch (err) {
+        } catch {
           // Silent catch for size re-renders
         }
       }

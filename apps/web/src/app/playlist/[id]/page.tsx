@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListMusic, Heart, Play, FolderPlus } from 'lucide-react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -48,8 +48,9 @@ function PlaylistPageContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { currentSong, queue, setQueue, addToQueue, addSongsToQueue } = usePlayerStore();
-  const { toggleLike, isLiked } = useLibraryStore();
+  const { toggleLike, isLiked, removeSongFromPlaylist } = useLibraryStore();
   const { user } = useAuthStore();
+  const queryClient = useQueryClient();
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [showAddToPlaylist, setShowAddToPlaylist] = useState(false);
   const [selectedPlaylistSong, setSelectedPlaylistSong] = useState<Song | null>(null);
@@ -347,6 +348,10 @@ function PlaylistPageContent() {
             setSelectedPlaylistSong(menuSong);
             setShowAddToPlaylist(true);
           }} 
+          onRemoveFromPlaylist={async () => {
+            await removeSongFromPlaylist(id, menuSong.id);
+            queryClient.invalidateQueries({ queryKey: ['playlist', id] });
+          }}
         />
       )}
     </div>
