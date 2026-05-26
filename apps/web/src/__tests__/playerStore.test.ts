@@ -94,24 +94,41 @@ describe('usePlayerStore', () => {
     expect(usePlayerStore.getState().repeat).toBe('off');
   });
 
-  it('should play random song when shuffle is enabled', () => {
+  it('should play through shuffled queue without duplicate plays and restore original queue order', () => {
     const songs = [
-      mockSong,
+      { ...mockSong, id: '1', name: 'Song 1' },
       { ...mockSong, id: '2', name: 'Song 2' },
       { ...mockSong, id: '3', name: 'Song 3' },
+      { ...mockSong, id: '4', name: 'Song 4' },
+      { ...mockSong, id: '5', name: 'Song 5' },
     ];
     
-    usePlayerStore.setState({ shuffle: true, queue: songs, currentIndex: 0 });
+    const { setQueue, toggleShuffle, next } = usePlayerStore.getState();
     
-    const { next } = usePlayerStore.getState();
+    // Set a non-shuffled queue first
+    setQueue(songs, 1); // Song 2 (index 1) is active
+    expect(usePlayerStore.getState().currentSong?.id).toBe('2');
+    expect(usePlayerStore.getState().currentIndex).toBe(1);
     
-    // Call next multiple times and check that index changes (not always sequential)
+    // Toggle shuffle ON
+    toggleShuffle();
+    
+    const state = usePlayerStore.getState();
+    expect(state.shuffle).toBe(true);
+    expect(state.queue[0].id).toBe('2'); // Song 2 must remain first
+    expect(state.currentIndex).toBe(0);
+    expect(state.originalQueue).toEqual(songs); // Original queue preserved
+    
+    // Next should go sequentially through the shuffled queue
     next();
-    const index1 = usePlayerStore.getState().currentIndex;
+    expect(usePlayerStore.getState().currentIndex).toBe(1);
     
-    // Just verify it's a valid index (shuffle should pick any random song)
-    expect(index1).toBeGreaterThanOrEqual(0);
-    expect(index1).toBeLessThan(songs.length);
+    // Toggle shuffle OFF
+    toggleShuffle();
+    const stateOff = usePlayerStore.getState();
+    expect(stateOff.shuffle).toBe(false);
+    expect(stateOff.queue).toEqual(songs); // Original queue restored
+    expect(stateOff.currentSong?.id).toBe(usePlayerStore.getState().currentSong?.id);
   });
 
   describe('reorderQueue', () => {

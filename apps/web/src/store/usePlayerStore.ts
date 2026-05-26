@@ -35,6 +35,7 @@ interface PlayerState {
   isPlaying: boolean;
   volume: number;
   queue: Song[];
+  originalQueue: Song[];
   currentIndex: number;
   shuffle: boolean;
   repeat: 'off' | 'all' | 'one';
@@ -73,6 +74,15 @@ interface PlayerState {
   setActiveLyricIndex: (index: number) => void;
 }
 
+function shuffleArray<T>(array: T[]): T[] {
+  const newArray = [...array];
+  for (let i = newArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+  }
+  return newArray;
+}
+
 export const usePlayerStore = create<PlayerState>()(
   persist(
     (set, get) => ({
@@ -82,6 +92,7 @@ export const usePlayerStore = create<PlayerState>()(
       isMuted: false,
       previousVolume: 0.7,
       queue: [],
+      originalQueue: [],
       currentIndex: -1,
       shuffle: false,
       repeat: 'off',
@@ -294,7 +305,10 @@ export const usePlayerStore = create<PlayerState>()(
 
       removeFromQueue: (index: number) => set((state) => {
         const newQueue = [...state.queue];
+        const removedSong = newQueue[index];
         newQueue.splice(index, 1);
+        
+        const newOriginalQueue = state.originalQueue.filter((s) => s.id !== removedSong?.id);
         
         let newIndex = state.currentIndex;
         if (index < state.currentIndex) {
@@ -302,37 +316,60 @@ export const usePlayerStore = create<PlayerState>()(
         } else if (index === state.currentIndex) {
           // If we remove the current song, play the next one
           if (newQueue.length === 0) {
-            return { queue: [], currentIndex: -1, currentSong: null, isPlaying: false };
+            return { queue: [], originalQueue: [], currentIndex: -1, currentSong: null, isPlaying: false };
           }
           newIndex = index % newQueue.length;
         }
         
         return { 
           queue: newQueue, 
+          originalQueue: newOriginalQueue,
           currentIndex: newIndex, 
           currentSong: newQueue[newIndex] || null 
         };
       }),
 
-      clearQueue: () => set({ queue: [], currentIndex: -1, currentSong: null, isPlaying: false }),
+      clearQueue: () => set({ queue: [], originalQueue: [], currentIndex: -1, currentSong: null, isPlaying: false }),
 
       toggleQueue: () => set((state) => ({ showQueue: !state.showQueue })),
 
       setCurrentSong: (song) => set({ currentSong: song, isPlaying: true }),
 
-      setQueue: (songs, startIndex = 0) => set({ 
-        queue: songs, 
-        currentIndex: startIndex, 
-        currentSong: songs[startIndex] || null,
-        isPlaying: true 
-      }),
+      setQueue: (songs, startIndex = 0) => {
+        const { shuffle } = get();
+        if (shuffle) {
+          const currentSong = songs[startIndex];
+          const rest = songs.filter((_, idx) => idx !== startIndex);
+          const shuffledRest = shuffleArray(rest);
+          const shuffledQueue = currentSong ? [currentSong, ...shuffledRest] : shuffledRest;
+          set({ 
+            queue: shuffledQueue, 
+            originalQueue: songs,
+            currentIndex: 0, 
+            currentSong: currentSong || null,
+            isPlaying: true 
+          });
+        } else {
+          set({ 
+            queue: songs, 
+            originalQueue: songs,
+            currentIndex: startIndex, 
+            currentSong: songs[startIndex] || null,
+            isPlaying: true 
+          });
+        }
+      },
 
       addToQueue: (song) => set((state) => {
         if (state.queue.some((s) => s.id === song.id)) return {};
         const newQueue = [...state.queue, song];
+        const newOriginalQueue = state.originalQueue.some((s) => s.id === song.id)
+          ? state.originalQueue
+          : [...state.originalQueue, song];
         const newIndex = state.currentIndex === -1 ? 0 : state.currentIndex;
         return {
           queue: newQueue,
+          originalQueue: newOriginalQueue,
           currentIndex: newIndex,
           currentSong: state.currentSong || song
         };
@@ -342,9 +379,11 @@ export const usePlayerStore = create<PlayerState>()(
         const filteredSongs = songs.filter(song => !state.queue.some(s => s.id === song.id));
         if (filteredSongs.length === 0) return {};
         const newQueue = [...state.queue, ...filteredSongs];
+        const newOriginalQueue = [...state.originalQueue, ...filteredSongs.filter(song => !state.originalQueue.some(s => s.id === song.id))];
         const newIndex = state.currentIndex === -1 ? 0 : state.currentIndex;
         return {
           queue: newQueue,
+          originalQueue: newOriginalQueue,
           currentIndex: newIndex,
           currentSong: state.currentSong || filteredSongs[0]
         };
@@ -391,7 +430,35 @@ export const usePlayerStore = create<PlayerState>()(
         previousVolume: volume > 0 ? volume : state.previousVolume 
       })),
 
-      toggleShuffle: () => set((state) => ({ shuffle: !state.shuffle })),
+      toggleShuffle: () => set((state) => {
+        const newShuffle = !state.shuffle;
+        if (newShuffle) {
+          const currentSong = state.currentSong;
+          if (!currentSong) return { shuffle: newShuffle };
+          const rest = state.queue.filter((_, idx) => idx !== state.currentIndex);
+          const shuffledRest = shuffleArray(rest);
+          const shuffledQueue = [currentSong, ...shuffledRest];
+          return {
+            shuffle: newShuffle,
+            originalQueue: state.queue,
+            queue: shuffledQueue,
+            currentIndex: 0
+          };
+        } else {
+          const originalQueue = state.originalQueue.length > 0 ? state.originalQueue : state.queue;
+          const currentSong = state.currentSong;
+          let newIndex = 0;
+          if (currentSong) {
+            newIndex = originalQueue.findIndex((s) => s.id === currentSong.id);
+            if (newIndex === -1) newIndex = 0;
+          }
+          return {
+            shuffle: newShuffle,
+            queue: originalQueue,
+            currentIndex: newIndex
+          };
+        }
+      }),
 
       cycleRepeat: () => set((state) => {
         const modes: ('off' | 'all' | 'one')[] = ['off', 'all', 'one'];
@@ -401,18 +468,17 @@ export const usePlayerStore = create<PlayerState>()(
       }),
 
       next: () => {
-        const { queue, currentIndex, shuffle } = get();
-        let nextIndex: number;
+        const { queue, currentIndex, repeat } = get();
+        if (queue.length === 0) return;
 
-        if (shuffle) {
-          nextIndex = Math.floor(Math.random() * queue.length);
+        let nextIndex: number;
+        if (repeat === 'one') {
+          nextIndex = currentIndex;
         } else {
           nextIndex = currentIndex < queue.length - 1 ? currentIndex + 1 : 0;
         }
 
-        if (queue.length > 0) {
-          set({ currentIndex: nextIndex, currentSong: queue[nextIndex], isPlaying: true });
-        }
+        set({ currentIndex: nextIndex, currentSong: queue[nextIndex], isPlaying: true });
       },
 
       previous: () => {
@@ -431,6 +497,7 @@ export const usePlayerStore = create<PlayerState>()(
         repeat: state.repeat,
         isBrainrotMode: state.isBrainrotMode,
         queue: state.queue,
+        originalQueue: state.originalQueue,
         currentIndex: state.currentIndex,
         currentSong: state.currentSong
       }),
