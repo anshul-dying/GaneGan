@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Play, Pause, ListMusic, Heart, Plus, Trash2 } from 'lucide-react';
+import { Play, Pause, ListMusic, Heart, Plus, Trash2, Share2 } from 'lucide-react';
 import { Song, usePlayerStore } from '@/store/usePlayerStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
 
@@ -21,6 +21,18 @@ export const ContextMenu = ({ x, y, song, onClose, onAddToPlaylist, onRemoveFrom
   const menuRef = useRef<HTMLDivElement>(null);
   const [coords, setCoords] = useState({ top: y, left: x });
   const [mounted, setMounted] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const handleShare = () => {
+    const url = `${window.location.origin}/?song=${song.id}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopied(true);
+      setTimeout(() => {
+        setCopied(false);
+        onClose();
+      }, 1200);
+    });
+  };
 
   const isCurrent = currentSong?.id === song.id;
   const isSongPlaying = isCurrent && isPlaying;
@@ -137,6 +149,14 @@ export const ContextMenu = ({ x, y, song, onClose, onAddToPlaylist, onRemoveFrom
       >
         <Plus size={15} className="text-zinc-400" />
         <span>Add to playlist</span>
+      </button>
+
+      <button
+        onClick={handleShare}
+        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-zinc-200 hover:text-white hover:bg-zinc-800/60 rounded-md transition text-left cursor-pointer"
+      >
+        <Share2 size={15} className={copied ? "text-emerald-400" : "text-zinc-400"} />
+        <span>{copied ? 'Link copied! ✨' : 'Share song'}</span>
       </button>
 
       {onRemoveFromPlaylist && (

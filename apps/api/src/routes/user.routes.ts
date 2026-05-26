@@ -26,6 +26,9 @@ import {
 
 const router = Router();
 
+// Public routes
+router.get('/playlists/:playlistId', getPlaylistById);
+
 router.use(authenticate);
 
 router.patch('/profile', validate(UpdateProfileSchema), updateProfile);
@@ -38,7 +41,6 @@ router.get('/liked', getLikedSongs);
 
 router.post('/playlists', validate(CreatePlaylistSchema), createPlaylist);
 router.get('/playlists', getUserPlaylists);
-router.get('/playlists/:playlistId', getPlaylistById);
 router.post('/playlists/add', validate(AddSongToPlaylistSchema), addSongToPlaylist);
 router.post('/playlists/bulk-add', addSongsToPlaylistBulk);
 router.delete('/playlists/:playlistId', deletePlaylist);

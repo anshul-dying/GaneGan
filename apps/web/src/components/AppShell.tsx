@@ -1,5 +1,6 @@
 'use client';
 
+import { Suspense } from 'react';
 import { usePathname } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
 import Player from '@/components/Player';
@@ -27,7 +28,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       {pathname !== '/onboarding' && <QueueContainer />}
-      {pathname !== '/onboarding' && <Player />}
+      {pathname !== '/onboarding' && (
+        <Suspense fallback={null}>
+          <Player />
+        </Suspense>
+      )}
     </div>
   );
 }

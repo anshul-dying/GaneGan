@@ -170,7 +170,6 @@ export const getUserPlaylists = async (req: AuthRequest, res: Response) => {
 export const getPlaylistById = async (req: AuthRequest, res: Response) => {
   try {
     const playlistId = req.params.playlistId as string;
-    const userId = req.userId!;
 
     const playlist = await prisma.playlist.findUnique({
       where: { id: playlistId },
@@ -179,10 +178,6 @@ export const getPlaylistById = async (req: AuthRequest, res: Response) => {
 
     if (!playlist) {
       return res.status(404).json({ message: 'Playlist not found' });
-    }
-
-    if (playlist.userId !== userId) {
-      return res.status(403).json({ message: 'Not authorized to view this playlist' });
     }
 
     res.json(playlist);

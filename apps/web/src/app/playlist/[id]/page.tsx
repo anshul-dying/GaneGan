@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ListMusic, Heart, Play, FolderPlus } from 'lucide-react';
+import { ListMusic, Heart, Play, FolderPlus, Share2 } from 'lucide-react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -56,8 +56,17 @@ function PlaylistPageContent() {
   const [selectedPlaylistSong, setSelectedPlaylistSong] = useState<Song | null>(null);
   const { contextMenu, bind, closeMenu } = useContextMenu();
   const [menuSong, setMenuSong] = useState<Song | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const id = typeof params.id === 'string' ? params.id : '';
+
+  const handleShare = () => {
+    const url = `${window.location.origin}/playlist/${id}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
   const page = parsePositiveInt(searchParams.get('page'));
   const songId = searchParams.get('songId') ?? '';
   const { t, isBrainrotMode } = useTerms();
@@ -216,6 +225,14 @@ function PlaylistPageContent() {
           >
             <ListMusic size={18} className="text-zinc-300 flex-shrink-0" />
             <span className="hidden sm:inline">{t('btnQueuePlaylist')}</span>
+          </button>
+          <button
+            onClick={handleShare}
+            className="flex items-center justify-center gap-2 border border-zinc-700 hover:border-zinc-500 bg-zinc-900/40 hover:bg-zinc-800/40 text-white font-bold p-3 sm:px-5 sm:py-3 rounded-full hover:scale-105 active:scale-95 transition cursor-pointer"
+            title="Share playlist"
+          >
+            <Share2 size={18} className={copied ? "text-emerald-400" : "text-zinc-300 flex-shrink-0"} />
+            <span className="hidden sm:inline">{copied ? "Copied! ✨" : "Share"}</span>
           </button>
         </div>
       </div>

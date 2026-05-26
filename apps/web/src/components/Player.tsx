@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { Play, Pause, SkipBack, SkipForward, Repeat, Shuffle, Volume2, Volume1, VolumeX, Maximize2, ListMusic, Heart } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
 import { useTerms } from '@/hooks/useTerms';
@@ -15,6 +15,7 @@ import { useColorPalette } from '@/hooks/useColorPalette';
 import { CinematicPlayer } from './player/CinematicPlayer';
 import { AmbientBackground } from './player/AmbientBackground';
 import { MiniVisualizer } from './player/MiniVisualizer';
+import { api } from '@/lib/api';
 
 const Player = () => {
   const { 
@@ -22,14 +23,44 @@ const Player = () => {
     setVolume, setIsPlaying, shuffle, toggleShuffle, repeat, 
     cycleRepeat, toggleQueue, showQueue, isMuted, toggleMute, setQueue, toggleBrainrotMode,
     clearQueue, removeFromQueue, queue, currentIndex, setAudioElement,
-    currentLyrics, lyricsLoading, lyricsError, activeLyricIndex, fetchLyrics, setActiveLyricIndex
+    currentLyrics, lyricsLoading, lyricsError, activeLyricIndex, fetchLyrics, setActiveLyricIndex,
+    setCurrentSong
   } = usePlayerStore();
   const { toggleLike, isLiked, fetchLikedSongs } = useLibraryStore();
   const { t, isBrainrotMode } = useTerms();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const lastLoadedSongIdRef = useRef<string | null>(null);
   const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const sharedSongId = searchParams.get('song');
   const isOnVisualizerPage = pathname === '/visualizer';
+
+  // Listen to shared song query parameter
+  useEffect(() => {
+    if (!sharedSongId) return;
+
+    const loadAndPlaySharedSong = async () => {
+      try {
+        const songDetails = await api.getSongDetails(sharedSongId);
+        if (songDetails) {
+          setCurrentSong(songDetails);
+          setIsPlaying(true);
+        }
+      } catch (err) {
+        console.error("Failed to load shared song:", err);
+      } finally {
+        // Strip the song query parameter from URL so it doesn't re-trigger
+        const params = new URLSearchParams(window.location.search);
+        params.delete('song');
+        const newSearch = params.toString();
+        const newUrl = `${pathname}${newSearch ? `?${newSearch}` : ''}`;
+        router.replace(newUrl);
+      }
+    };
+
+    void loadAndPlaySharedSong();
+  }, [sharedSongId, setCurrentSong, setIsPlaying, pathname, router]);
 
   useEffect(() => {
     if (audioRef.current) {

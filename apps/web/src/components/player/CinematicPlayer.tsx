@@ -17,7 +17,8 @@ import {
   Volume2, 
   VolumeX,
   Trash2, 
-  Sparkles
+  Sparkles,
+  Share2
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { ColorPalette } from '../../hooks/useColorPalette';
@@ -105,6 +106,15 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const [isDraggingWaveform, setIsDraggingWaveform] = useState(false);
   const [activeTab, setActiveTab] = useState<'queue' | 'lyrics'>(initialFlipped ? 'lyrics' : 'queue');
   const [isFlipped, setIsFlipped] = useState(initialFlipped);
+  const [copied, setCopied] = useState(false);
+
+  const handleShare = () => {
+    const url = `${window.location.origin}/?song=${currentSong.id}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
 
   // Format seconds to mm:ss
   const formatTime = (time: number) => {
@@ -544,25 +554,45 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 </button>
               </div>
 
-              {/* Utility Row (Like, Volume, Queue Trigger on Mobile) */}
+              {/* Utility Row (Like, Share, Volume, Queue Trigger on Mobile) */}
               <div className="flex items-center justify-between w-full px-4 pt-2">
-                {/* Heart Button */}
-                {canLike ? (
+                <div className="flex items-center gap-3">
+                  {/* Heart Button */}
+                  {canLike && (
+                    <button
+                      onClick={() => onToggleLike(currentSong.id)}
+                      className="focus:outline-none p-2 text-zinc-400 hover:text-white transition cursor-pointer active:scale-90"
+                      title={isLiked(currentSong.id) ? "Unlike" : "Like"}
+                    >
+                      <Heart
+                        size={24}
+                        className={cn(
+                          "transition-all duration-300",
+                          isLiked(currentSong.id) 
+                            ? "text-rose-500 fill-rose-500 scale-115 drop-shadow-[0_0_10px_rgba(244,63,94,0.5)]" 
+                            : "text-zinc-400 hover:text-white"
+                        )}
+                      />
+                    </button>
+                  )}
+
+                  {/* Share Button */}
                   <button
-                    onClick={() => onToggleLike(currentSong.id)}
+                    onClick={handleShare}
                     className="focus:outline-none p-2 text-zinc-400 hover:text-white transition cursor-pointer active:scale-90"
+                    title={copied ? "Link copied! ✨" : "Share song"}
                   >
-                    <Heart
+                    <Share2
                       size={24}
                       className={cn(
                         "transition-all duration-300",
-                        isLiked(currentSong.id) 
-                          ? "text-rose-500 fill-rose-500 scale-115 drop-shadow-[0_0_10px_rgba(244,63,94,0.5)]" 
+                        copied 
+                          ? "text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.55)] scale-110" 
                           : "text-zinc-400 hover:text-white"
                       )}
                     />
                   </button>
-                ) : <div className="w-10" />}
+                </div>
 
                 {/* Dynamic Glassmorphic Volume Controller */}
                 <div className="hidden lg:flex items-center space-x-2.5 bg-white/5 border border-white/5 rounded-full px-4 py-1.5 backdrop-blur-md">

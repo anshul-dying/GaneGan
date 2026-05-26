@@ -45,7 +45,7 @@ export const api = {
         
       const { data: userPlaylist } = await axios.get(
         `${BACKEND_URL}/user/playlists/${id}`,
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
       );
 
       if (!userPlaylist.songs || userPlaylist.songs.length === 0) {
