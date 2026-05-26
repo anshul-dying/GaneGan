@@ -13,6 +13,8 @@ import { useTerms } from '@/hooks/useTerms';
 import { useLibraryStore } from '@/store/useLibraryStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { AddToPlaylistModal } from '@/components/AddToPlaylistModal';
+import { useContextMenu } from '@/hooks/useContextMenu';
+import { ContextMenu } from '@/components/ContextMenu';
 
 const PAGE_SIZE = 20;
 
@@ -49,6 +51,11 @@ function PlaylistPageContent() {
   const { toggleLike, isLiked } = useLibraryStore();
   const { user } = useAuthStore();
   const [showSaveModal, setShowSaveModal] = useState(false);
+  const [showAddToPlaylist, setShowAddToPlaylist] = useState(false);
+  const [selectedPlaylistSong, setSelectedPlaylistSong] = useState<Song | null>(null);
+  const { contextMenu, bind, closeMenu } = useContextMenu();
+  const [menuSong, setMenuSong] = useState<Song | null>(null);
+
   const id = typeof params.id === 'string' ? params.id : '';
   const page = parsePositiveInt(searchParams.get('page'));
   const songId = searchParams.get('songId') ?? '';
@@ -227,6 +234,16 @@ function PlaylistPageContent() {
                   playSong(song);
                 }
               }}
+              onContextMenu={(e) => {
+                setMenuSong(song);
+                bind.onContextMenu(e);
+              }}
+              onTouchStart={(e) => {
+                setMenuSong(song);
+                bind.onTouchStart(e);
+              }}
+              onTouchMove={bind.onTouchMove}
+              onTouchEnd={bind.onTouchEnd}
               className={`w-full flex items-center gap-2 sm:gap-4 px-2 sm:px-4 py-3 sm:py-3.5 text-left border-b last:border-b-0 border-zinc-800 hover:bg-zinc-800/60 transition cursor-pointer ${
                 active ? 'bg-zinc-800 ring-1 ring-emerald-500/50' : 'bg-zinc-900/40'
               }`}
@@ -308,6 +325,28 @@ function PlaylistPageContent() {
           songIds={songs.map((s) => s.id)}
           playlistName={playlistTitle}
           onClose={() => setShowSaveModal(false)}
+        />
+      )}
+      {showAddToPlaylist && selectedPlaylistSong && (
+        <AddToPlaylistModal 
+          songId={selectedPlaylistSong.id} 
+          songName={selectedPlaylistSong.name} 
+          onClose={() => {
+            setShowAddToPlaylist(false);
+            setSelectedPlaylistSong(null);
+          }} 
+        />
+      )}
+      {contextMenu.visible && menuSong && (
+        <ContextMenu 
+          x={contextMenu.x} 
+          y={contextMenu.y} 
+          song={menuSong} 
+          onClose={closeMenu} 
+          onAddToPlaylist={() => {
+            setSelectedPlaylistSong(menuSong);
+            setShowAddToPlaylist(true);
+          }} 
         />
       )}
     </div>

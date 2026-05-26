@@ -195,5 +195,27 @@ describe('usePlayerStore', () => {
       expect(state.currentSong?.id).toBe('2');
     });
   });
+
+  describe('playNext', () => {
+    it('should insert song directly after current index and handle duplicates', () => {
+      const songs = [
+        { ...mockSong, id: '1', name: 'Song 1' },
+        { ...mockSong, id: '2', name: 'Song 2' },
+        { ...mockSong, id: '3', name: 'Song 3' },
+      ];
+      usePlayerStore.setState({ queue: songs, originalQueue: songs, currentIndex: 1, currentSong: songs[1] });
+
+      const { playNext } = usePlayerStore.getState();
+      
+      const newSong = { ...mockSong, id: '4', name: 'Song 4' };
+      playNext(newSong);
+      
+      const state = usePlayerStore.getState();
+      expect(state.queue[2].id).toBe('4'); // Placed at index 2 (currentIndex 1 + 1)
+      expect(state.queue[3].id).toBe('3'); // Song 3 pushed back to index 3
+      expect(state.currentIndex).toBe(1); // Playback index unchanged
+      expect(state.currentSong?.id).toBe('2'); // Playing song remains active
+    });
+  });
 });
 

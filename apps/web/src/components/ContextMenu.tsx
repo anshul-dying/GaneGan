@@ -1,0 +1,132 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import { Play, Pause, ListMusic, Heart, Plus } from 'lucide-react';
+import { Song, usePlayerStore } from '@/store/usePlayerStore';
+import { useLibraryStore } from '@/store/useLibraryStore';
+
+interface ContextMenuProps {
+  x: number;
+  y: number;
+  song: Song;
+  onClose: () => void;
+  onAddToPlaylist: () => void;
+}
+
+export const ContextMenu = ({ x, y, song, onClose, onAddToPlaylist }: ContextMenuProps) => {
+  const { currentSong, isPlaying, setCurrentSong, togglePlay, addToQueue, playNext } = usePlayerStore();
+  const { isLiked, toggleLike } = useLibraryStore();
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [coords, setCoords] = useState({ top: y, left: x });
+
+  const isCurrent = currentSong?.id === song.id;
+  const isSongPlaying = isCurrent && isPlaying;
+  const liked = isLiked(song.id);
+
+  // Position adjustments to prevent menu overflow at screen edges
+  useEffect(() => {
+    if (menuRef.current) {
+      const menuWidth = menuRef.current.offsetWidth || 210;
+      const menuHeight = menuRef.current.offsetHeight || 240;
+      const windowWidth = window.innerWidth;
+      const windowHeight = window.innerHeight;
+
+      let top = y;
+      let left = x;
+
+      if (x + menuWidth > windowWidth) {
+        left = windowWidth - menuWidth - 10;
+      }
+      if (y + menuHeight > windowHeight) {
+        top = windowHeight - menuHeight - 10;
+      }
+
+      setCoords({ top: Math.max(10, top), left: Math.max(10, left) });
+    }
+  }, [x, y]);
+
+  const handleAction = (action: () => void) => {
+    action();
+    onClose();
+  };
+
+  return (
+    <div
+      ref={menuRef}
+      style={{
+        top: `${coords.top}px`,
+        left: `${coords.left}px`,
+      }}
+      className="fixed z-50 min-w-[210px] bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/80 shadow-2xl rounded-lg p-1.5 flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100 ease-out"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="px-3 py-2 border-b border-zinc-900 mb-1 text-left">
+        <p className="text-sm font-bold text-zinc-100 truncate">{song.name}</p>
+        <p className="text-xs text-zinc-400 truncate">{song.primaryArtists}</p>
+      </div>
+
+      <button
+        onClick={() =>
+          handleAction(() => {
+            if (isCurrent) {
+              togglePlay();
+            } else {
+              setCurrentSong(song);
+            }
+          })
+        }
+        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-zinc-200 hover:text-white hover:bg-emerald-500/20 rounded-md transition text-left cursor-pointer font-medium"
+      >
+        {isSongPlaying ? (
+          <>
+            <Pause size={15} className="text-emerald-400" />
+            <span>Pause banger</span>
+          </>
+        ) : (
+          <>
+            <Play size={15} fill="currentColor" className="text-emerald-400" />
+            <span>Play banger</span>
+          </>
+        )}
+      </button>
+
+      <button
+        onClick={() => handleAction(() => playNext(song))}
+        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-zinc-200 hover:text-white hover:bg-zinc-800/60 rounded-md transition text-left cursor-pointer"
+      >
+        <ListMusic size={15} className="text-zinc-400" />
+        <span>Play next</span>
+      </button>
+
+      <button
+        onClick={() => handleAction(() => addToQueue(song))}
+        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-zinc-200 hover:text-white hover:bg-zinc-800/60 rounded-md transition text-left cursor-pointer"
+      >
+        <ListMusic size={15} className="text-zinc-400" />
+        <span>Add to queue</span>
+      </button>
+
+      <button
+        onClick={() => handleAction(() => void toggleLike(song.id))}
+        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-zinc-200 hover:text-white hover:bg-zinc-800/60 rounded-md transition text-left cursor-pointer"
+      >
+        <Heart
+          size={15}
+          className={liked ? 'text-rose-500 fill-rose-500' : 'text-zinc-400'}
+        />
+        <span>{liked ? 'Remove from Liked' : 'Save to Liked'}</span>
+      </button>
+
+      <button
+        onClick={() => {
+          onClose();
+          onAddToPlaylist();
+        }}
+        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-zinc-200 hover:text-white hover:bg-zinc-800/60 rounded-md transition text-left cursor-pointer"
+      >
+        <Plus size={15} className="text-zinc-400" />
+        <span>Add to playlist</span>
+      </button>
+    </div>
+  );
+};

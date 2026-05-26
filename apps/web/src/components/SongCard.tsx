@@ -9,6 +9,8 @@ import { Card } from '@repo/ui';
 import { AddToPlaylistModal } from './AddToPlaylistModal';
 import { useLibraryStore } from '@/store/useLibraryStore';
 import { isValidImageUrl } from '@/lib/utils';
+import { useContextMenu } from '@/hooks/useContextMenu';
+import { ContextMenu } from './ContextMenu';
 
 interface SongCardProps {
   song: Song;
@@ -21,6 +23,7 @@ const SongCard = ({ song, songs, index, priority }: SongCardProps) => {
   const { addToQueue, setCurrentSong, setQueue, isPlaying, currentSong, togglePlay } = usePlayerStore();
   const { toggleLike, isLiked } = useLibraryStore();
   const [showAddToPlaylist, setShowAddToPlaylist] = useState(false);
+  const { contextMenu, bind, closeMenu } = useContextMenu();
 
   const handlePlay = () => {
     if (currentSong?.id === song.id) {
@@ -44,7 +47,7 @@ const SongCard = ({ song, songs, index, priority }: SongCardProps) => {
 
   return (
     <>
-      <Card onClick={handlePlay}>
+      <Card onClick={handlePlay} {...bind}>
         <div className="relative aspect-square mb-4 shadow-lg shadow-black/50 overflow-hidden rounded-md bg-zinc-800 group">
           {imageUrl ? (
             <Image 
@@ -125,6 +128,15 @@ const SongCard = ({ song, songs, index, priority }: SongCardProps) => {
           songId={song.id} 
           songName={song.name} 
           onClose={() => setShowAddToPlaylist(false)} 
+        />
+      )}
+      {contextMenu.visible && (
+        <ContextMenu 
+          x={contextMenu.x} 
+          y={contextMenu.y} 
+          song={song} 
+          onClose={closeMenu} 
+          onAddToPlaylist={() => setShowAddToPlaylist(true)} 
         />
       )}
     </>

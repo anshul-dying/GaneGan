@@ -55,6 +55,7 @@ interface PlayerState {
   setCurrentSong: (song: Song) => void;
   setQueue: (songs: Song[], startIndex?: number) => void;
   addToQueue: (song: Song) => void;
+  playNext: (song: Song) => void;
   addSongsToQueue: (songs: Song[]) => void;
   togglePlay: () => void;
   setIsPlaying: (isPlaying: boolean) => void;
@@ -367,6 +368,48 @@ export const usePlayerStore = create<PlayerState>()(
           ? state.originalQueue
           : [...state.originalQueue, song];
         const newIndex = state.currentIndex === -1 ? 0 : state.currentIndex;
+        return {
+          queue: newQueue,
+          originalQueue: newOriginalQueue,
+          currentIndex: newIndex,
+          currentSong: state.currentSong || song
+        };
+      }),
+
+      playNext: (song) => set((state) => {
+        if (state.currentSong?.id === song.id) return {};
+        
+        // Remove the song if it already exists in the queue to avoid duplicates
+        const filteredQueue = state.queue.filter((s) => s.id !== song.id);
+        const filteredOriginalQueue = state.originalQueue.filter((s) => s.id !== song.id);
+
+        if (filteredQueue.length === 0) {
+          return {
+            queue: [song],
+            originalQueue: [song],
+            currentIndex: 0,
+            currentSong: song,
+            isPlaying: true
+          };
+        }
+
+        // Insert at currentIndex + 1
+        const targetIndex = state.currentIndex === -1 ? 0 : state.currentIndex + 1;
+        const newQueue = [...filteredQueue];
+        newQueue.splice(targetIndex, 0, song);
+
+        // Mirror in originalQueue
+        const newOriginalQueue = [...filteredOriginalQueue];
+        const origTargetIndex = state.originalQueue.findIndex((s) => s.id === state.currentSong?.id);
+        const origInsertIndex = origTargetIndex === -1 ? 0 : origTargetIndex + 1;
+        newOriginalQueue.splice(origInsertIndex, 0, song);
+
+        // Adjust currentIndex if the insertion shifted it (which it won't since we insert at currentIndex + 1, but we should make sure)
+        let newIndex = state.currentIndex;
+        if (state.currentIndex === -1) {
+          newIndex = 0;
+        }
+
         return {
           queue: newQueue,
           originalQueue: newOriginalQueue,
