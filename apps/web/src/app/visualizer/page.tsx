@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { 
   Play, Pause, SkipBack, SkipForward, Repeat, Shuffle, 
   Volume2, VolumeX, Maximize2, Minimize2, ChevronLeft, 
-  Activity, Sliders, Palette, Music, ListMusic
+  Activity, Sliders, Palette, Music, ListMusic, MicOff
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -22,7 +22,7 @@ export default function VisualizerPage() {
   const { 
     currentSong, isPlaying, togglePlay, volume, next, previous, 
     setVolume, repeat, cycleRepeat, shuffle, toggleShuffle,
-    audioElement, showQueue, toggleQueue
+    audioElement, showQueue, toggleQueue, vocalCut, toggleVocalCut
   } = usePlayerStore();
   const { t, isBrainrotMode } = useTerms();
   
@@ -215,6 +215,17 @@ export default function VisualizerPage() {
 
       if (isActuallyPlaying && analyser) {
         analyser.getByteFrequencyData(dataArray);
+        if (vocalCut) {
+          // Smoothly blend the bass (bin 1) and highs (bin 25) across the vocal mid-range (bins 2 to 24)
+          // This keeps the visualizer full and highly active without reacting to vocal peaks
+          const bassVal = dataArray[1] || 0;
+          const highsVal = dataArray[25] || 0;
+          for (let i = 2; i <= 24; i++) {
+            const ratio = (i - 2) / (24 - 2);
+            const blendedVal = (bassVal * (1 - ratio)) + (highsVal * ratio);
+            dataArray[i] = Math.round(blendedVal * 0.85 + (dataArray[i] || 0) * 0.08);
+          }
+        }
       } else {
         // Mock breathing frequencies for the elegant idle drift state
         for (let i = 0; i < bufferLength; i++) {
@@ -454,7 +465,7 @@ export default function VisualizerPage() {
     return () => {
       cancelAnimationFrame(animId);
     };
-  }, [audioElement, isPlaying, activePreset, colorMode, sensitivity, colors.primary, colors.secondary]);
+  }, [audioElement, isPlaying, activePreset, colorMode, sensitivity, colors.primary, colors.secondary, vocalCut]);
 
   // Direct player actions
   const handleTogglePlay = useCallback(async () => {
@@ -687,6 +698,25 @@ export default function VisualizerPage() {
               {isBrainrotMode ? "Crashout 🔥" : "Extreme"}
             </button>
           </div>
+
+          {/* Vocal Cut / Beat Focus Toggle */}
+          <button 
+            onClick={toggleVocalCut}
+            className={cn(
+              "p-2 border backdrop-blur-xl rounded-xl hover:scale-105 active:scale-95 cursor-pointer shadow-lg transition flex items-center justify-center gap-1.5 text-xs font-bold",
+              vocalCut 
+                ? "bg-emerald-500/25 border-emerald-500/35 text-emerald-400 font-extrabold shadow-[0_0_15px_rgba(52,211,153,0.2)]" 
+                : "bg-zinc-950/45 border-white/5 text-zinc-400 hover:text-white"
+            )}
+            title={isBrainrotMode ? "Filter Ohio brainrot speech 🎙️❌" : "Filter vocals to focus visualizer on the instrumentals"}
+          >
+            <MicOff size={15} className={cn(vocalCut && "animate-pulse")} />
+            <span className="hidden sm:inline">
+              {vocalCut 
+                ? (isBrainrotMode ? "Ohio Beat Sync 🗿" : "Vocal Cut Active") 
+                : (isBrainrotMode ? "Yap Filter 🤫" : "Vocal Cut")}
+            </span>
+          </button>
 
           {/* Immersive Viewport Toggle */}
           <button 

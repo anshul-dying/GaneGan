@@ -44,6 +44,8 @@ interface PlayerState {
   previousVolume: number;
   isBrainrotMode: boolean;
   audioElement: HTMLAudioElement | null;
+  vocalCut: boolean;
+  toggleVocalCut: () => void;
   currentLyrics: {
     lines: LyricLine[];
     plain: string | null;
@@ -100,6 +102,7 @@ export const usePlayerStore = create<PlayerState>()(
       showQueue: false,
       isBrainrotMode: false,
       audioElement: null,
+      vocalCut: false,
       currentLyrics: null,
       lyricsLoading: false,
       lyricsError: null,
@@ -107,6 +110,7 @@ export const usePlayerStore = create<PlayerState>()(
 
       setAudioElement: (element) => set({ audioElement: element }),
       toggleBrainrotMode: () => set((state) => ({ isBrainrotMode: !state.isBrainrotMode })),
+      toggleVocalCut: () => set((state) => ({ vocalCut: !state.vocalCut })),
       setActiveLyricIndex: (index) => set({ activeLyricIndex: index }),
       fetchLyrics: async (song) => {
         set({ lyricsLoading: true, lyricsError: null, currentLyrics: null, activeLyricIndex: -1 });
@@ -417,6 +421,7 @@ export const usePlayerStore = create<PlayerState>()(
         shuffle: state.shuffle, 
         repeat: state.repeat,
         isBrainrotMode: state.isBrainrotMode,
+        vocalCut: state.vocalCut,
         queue: state.queue,
         originalQueue: state.originalQueue,
         currentIndex: state.currentIndex,

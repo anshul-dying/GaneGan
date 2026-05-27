@@ -1,10 +1,13 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { usePlayerStore } from '@/store/usePlayerStore';
 
 let globalAudioCtx: AudioContext | null = null;
 const connectedSources = new WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>();
 const connectedAnalysers = new WeakMap<HTMLAudioElement, AnalyserNode>();
+const connectedLowpass = new WeakMap<HTMLAudioElement, BiquadFilterNode>();
+const connectedHighpass = new WeakMap<HTMLAudioElement, BiquadFilterNode>();
 
 export interface AudioFrequencyData {
   bass: number;     // 0 to 1
@@ -29,6 +32,7 @@ export function getAudioFrequencyData(audioElement: HTMLAudioElement | null): Au
 }
 
 export function useAudioAnalysis(audioElementRef: React.RefObject<HTMLAudioElement | null>, isPlaying: boolean) {
+  const vocalCut = usePlayerStore((state) => state.vocalCut);
   const dataRef = useRef<AudioFrequencyData>({ bass: 0, mids: 0, highs: 0, intensity: 0 });
 
   useEffect(() => {
@@ -50,6 +54,8 @@ export function useAudioAnalysis(audioElementRef: React.RefObject<HTMLAudioEleme
 
     let source = connectedSources.get(audioElement);
     let analyser = connectedAnalysers.get(audioElement);
+    let lowpass = connectedLowpass.get(audioElement);
+    let highpass = connectedHighpass.get(audioElement);
 
     if (!source || !analyser) {
       try {
@@ -58,8 +64,6 @@ export function useAudioAnalysis(audioElementRef: React.RefObject<HTMLAudioEleme
         analyser.smoothingTimeConstant = 0.75;
 
         source = ctx.createMediaElementSource(audioElement);
-        source.connect(analyser);
-        analyser.connect(ctx.destination);
 
         connectedSources.set(audioElement, source);
         connectedAnalysers.set(audioElement, analyser);
@@ -67,6 +71,52 @@ export function useAudioAnalysis(audioElementRef: React.RefObject<HTMLAudioEleme
         console.warn("Failed to initialize Web Audio analyzer node", err);
         return;
       }
+    }
+
+    if (!lowpass || !highpass) {
+      try {
+        lowpass = ctx.createBiquadFilter();
+        lowpass.type = 'lowpass';
+        lowpass.frequency.value = 220; // Cut off frequencies above 220Hz (keep the kick/bass beat)
+
+        highpass = ctx.createBiquadFilter();
+        highpass.type = 'highpass';
+        highpass.frequency.value = 4000; // Cut off frequencies below 4000Hz (keep cymbals, cymbals, air)
+
+        connectedLowpass.set(audioElement, lowpass);
+        connectedHighpass.set(audioElement, highpass);
+      } catch (err) {
+        console.warn("Failed to initialize Vocal Cut filters", err);
+      }
+    }
+
+    // Reconnect/disconnect nodes based on vocalCut state to start with a clean slate
+    try {
+      source.disconnect();
+    } catch {}
+    try {
+      analyser.disconnect();
+    } catch {}
+    try {
+      if (lowpass) lowpass.disconnect();
+    } catch {}
+    try {
+      if (highpass) highpass.disconnect();
+    } catch {}
+
+    // Always connect source directly to destination so user hears untouched audio
+    source.connect(ctx.destination);
+
+    if (vocalCut && lowpass && highpass) {
+      // Connect source to both low-pass and high-pass filters
+      source.connect(lowpass);
+      source.connect(highpass);
+      // Connect both filters to the analyser so it gets bass + treble, skipping mids (vocals)
+      lowpass.connect(analyser);
+      highpass.connect(analyser);
+    } else {
+      // Direct path to analyzer
+      source.connect(analyser);
     }
 
     const bufferLength = analyser.frequencyBinCount;
@@ -169,5 +219,5 @@ export function useAudioAnalysis(audioElementRef: React.RefObject<HTMLAudioEleme
     return () => {
       cancelAnimationFrame(animationId);
     };
-  }, [audioElementRef, isPlaying]);
+  }, [audioElementRef, isPlaying, vocalCut]);
 }
