@@ -3,18 +3,20 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, Home, Search, Library, PlusSquare, Heart, LogOut, User as UserIcon, Settings, BookOpen, Sparkles } from 'lucide-react';
+import { Menu, X, Home, Search, Library, PlusSquare, Heart, LogOut, User as UserIcon, Settings, BookOpen, Sparkles, MessageSquare } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useLibraryStore } from '@/store/useLibraryStore';
 import { useTerms } from '@/hooks/useTerms';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { getAuthHref } from '@/lib/authRedirect';
 import { CreatePlaylistModal } from './CreatePlaylistModal';
+import { FeedbackModal } from './FeedbackModal';
 import { cn } from '@/lib/utils';
 
 export default function MobileHeader() {
   const [isOpen, setIsOpen] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const pathname = usePathname();
   const { user, logout } = useAuthStore();
   const { playlists, fetchPlaylists } = useLibraryStore();
@@ -289,6 +291,16 @@ export default function MobileHeader() {
                   <Settings size={18} />
                   <span>{t('navSettings')}</span>
                 </Link>
+                <button
+                  onClick={() => {
+                    setIsOpen(false);
+                    setShowFeedbackModal(true);
+                  }}
+                  className="flex items-center space-x-3 hover:text-white transition-colors text-sm w-full cursor-pointer py-1 text-left"
+                >
+                  <MessageSquare size={18} />
+                  <span>Feedback</span>
+                </button>
               </div>
               <button
                 onClick={handleLogout}
@@ -299,20 +311,36 @@ export default function MobileHeader() {
               </button>
             </div>
           ) : (
-            <Link
-              href={loginHref}
-              onClick={() => setIsOpen(false)}
-              className="flex items-center space-x-3 hover:text-white transition-colors text-sm font-semibold py-2"
-            >
-              <UserIcon size={18} />
-              <span>{t('navLogin')}</span>
-            </Link>
+            <div className="space-y-4">
+              <Link
+                href={loginHref}
+                onClick={() => setIsOpen(false)}
+                className="flex items-center space-x-3 hover:text-white transition-colors text-sm font-semibold py-2"
+              >
+                <UserIcon size={18} />
+                <span>{t('navLogin')}</span>
+              </Link>
+              <button
+                onClick={() => {
+                  setIsOpen(false);
+                  setShowFeedbackModal(true);
+                }}
+                className="flex items-center space-x-3 hover:text-white transition-colors text-sm w-full cursor-pointer py-1 text-left"
+              >
+                <MessageSquare size={18} />
+                <span>Feedback</span>
+              </button>
+            </div>
           )}
         </div>
       </div>
 
       {showCreateModal && (
         <CreatePlaylistModal onClose={() => setShowCreateModal(false)} />
+      )}
+
+      {showFeedbackModal && (
+        <FeedbackModal onClose={() => setShowFeedbackModal(false)} />
       )}
     </>
   );
