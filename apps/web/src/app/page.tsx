@@ -9,6 +9,7 @@ import { SkeletonGrid } from '@/components/Skeleton';
 import { useTerms } from '@/hooks/useTerms';
 import { useAuthStore } from '@/store/useAuthStore';
 import Link from 'next/link';
+import NewWebsiteBanner from '@/components/NewWebsiteBanner';
 
 export default function Home() {
   const { t, isBrainrotMode } = useTerms();
@@ -101,28 +102,36 @@ export default function Home() {
 
   if (isLoading) {
     return (
+      <>
+        <NewWebsiteBanner />
       <div className="flex flex-col space-y-6">
         <h1 className="text-3xl font-extrabold text-white">{t('homeGreeting')}</h1>
         <SkeletonGrid count={10} />
       </div>
+      </>
     );
   }
 
   if (error) {
     return (
-      <div className="text-rose-500 font-semibold">
+      <>
+      <NewWebsiteBanner />
+        <div className="text-rose-500 font-semibold">
         {isBrainrotMode ? "Error decoding the auditory database. Please sync again later." : "Failed to load music dashboard. Please try again later."}
       </div>
+      </>
     );
   }
 
   return (
+    <>
+      <NewWebsiteBanner />
     <div className="flex flex-col space-y-8">
       {/* Personalized Section */}
       <section className="bg-zinc-900/40 border border-zinc-800 rounded-2xl p-6 md:p-8 relative overflow-hidden backdrop-blur-md">
         {/* Dynamic Glowing Ambient background wash */}
         <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 bg-emerald-500/10 rounded-full blur-[100px] pointer-events-none" />
-        
+        <NewWebsiteBanner />
         {hasPreferences ? (
           <div className="relative z-10 space-y-6">
             <div className="flex items-center justify-between">
@@ -213,9 +222,6 @@ export default function Home() {
         </div>
       </section>
       <section>
-        Try this new website <a href="https://43.204.82.8.nip.io/">https://43.204.82.8.nip.io/</a>
-      </section>
-      <section>
         <h2 className="text-2xl font-extrabold mb-6 text-white">{t('homeLatest')}</h2>
         <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
           {latestSongs?.map((song, index) => (
@@ -229,5 +235,6 @@ export default function Home() {
         </div>
       </section>
     </div>
+    </>
   );
 }
