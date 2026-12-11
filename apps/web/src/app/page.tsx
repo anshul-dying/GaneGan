@@ -212,7 +212,9 @@ export default function Home() {
           ))}
         </div>
       </section>
-
+      <section>
+        Try this new website <a href="https://43.204.82.8.nip.io/">https://43.204.82.8.nip.io/</a>
+      </section>
       <section>
         <h2 className="text-2xl font-extrabold mb-6 text-white">{t('homeLatest')}</h2>
         <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
